@@ -1,6 +1,5 @@
 package com.example.linceops.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,11 +16,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Face
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -46,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.linceops.model.RegistroBitacora
+import com.example.linceops.model.Servicio
 import com.example.linceops.network.dto.GuiaDto
 import com.example.linceops.network.dto.HitoDto
 import com.example.linceops.network.dto.IncidenciaDto
@@ -65,6 +65,8 @@ import java.util.Locale
 enum class SeccionCoordinacion(val titulo: String) {
     HITOS("Hitos"),
     INCIDENCIAS("Incidencias"),
+    BITACORAS("Bitácoras"),
+    VUELOS("Vuelos"),
     EQUIPO("Equipo"),
     VEHICULOS("Vehículos")
 }
@@ -79,6 +81,11 @@ private data class VehiculoConConductor(
     val vehiculo: VehiculoDto,
     val conductorNombre: String,
     val oficinaCodigo: String
+)
+
+private data class BitacoraConServicio(
+    val servicio: Servicio,
+    val registro: RegistroBitacora
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -101,6 +108,19 @@ fun CoordinacionScreen(
     }
     val incidenciasOrdenadas = remember(uiState.incidenciasCoordinacion) {
         ordenarIncidenciasPorFechaDescendente(uiState.incidenciasCoordinacion)
+    }
+    val bitacorasOrdenadas = remember(uiState.serviciosTotales) {
+        uiState.serviciosTotales
+            .flatMap { srv -> srv.bitacoras.map { BitacoraConServicio(srv, it) } }
+            .sortedByDescending { it.registro.fechaHoraMillis }
+    }
+    val serviciosConVuelo = remember(uiState.serviciosTotales) {
+        uiState.serviciosTotales
+            .filter { it.infoVuelo != null }
+            .sortedWith(
+                compareByDescending<Servicio> { it.infoVuelo?.retrasado == true }
+                    .thenByDescending { it.infoVuelo?.actualizadoEnMillis ?: 0L }
+            )
     }
     val vehiculosLista = remember(uiState.transportistasSouthbound) {
         uiState.transportistasSouthbound.flatMap { conductor ->
@@ -188,6 +208,8 @@ fun CoordinacionScreen(
                     val cantidad = when (seccion) {
                         SeccionCoordinacion.HITOS -> hitosOrdenados.size
                         SeccionCoordinacion.INCIDENCIAS -> incidenciasOrdenadas.size
+                        SeccionCoordinacion.BITACORAS -> bitacorasOrdenadas.size
+                        SeccionCoordinacion.VUELOS -> serviciosConVuelo.size
                         SeccionCoordinacion.EQUIPO -> uiState.guiasSouthbound.size + uiState.transportistasSouthbound.size
                         SeccionCoordinacion.VEHICULOS -> vehiculosLista.size
                     }
@@ -284,6 +306,38 @@ fun CoordinacionScreen(
                         }
                     }
 
+                    SeccionCoordinacion.BITACORAS -> {
+                        if (bitacorasOrdenadas.isEmpty()) {
+                            item {
+                                LinceEmptyState(
+                                    title = "Sin bitácoras operativas",
+                                    description = "Aquí aparecerán los reportes registrados por Conductores y Guías.",
+                                    icon = Icons.Default.Edit
+                                )
+                            }
+                        } else {
+                            items(bitacorasOrdenadas) { item ->
+                                BitacoraAuditoriaCard(item)
+                            }
+                        }
+                    }
+
+                    SeccionCoordinacion.VUELOS -> {
+                        if (serviciosConVuelo.isEmpty()) {
+                            item {
+                                LinceEmptyState(
+                                    title = "Sin vuelos monitoreados",
+                                    description = "Aquí aparecerán los servicios aeroportuarios y sus retrasos.",
+                                    icon = Icons.Default.DateRange
+                                )
+                            }
+                        } else {
+                            items(serviciosConVuelo) { servicio ->
+                                VueloAuditoriaCard(servicio)
+                            }
+                        }
+                    }
+
                     SeccionCoordinacion.EQUIPO -> {
                         if (guiasFiltrados.isEmpty() && conductoresFiltrados.isEmpty()) {
                             item {
@@ -319,6 +373,120 @@ fun CoordinacionScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BitacoraAuditoriaCard(item: BitacoraConServicio) {
+    val registro = item.registro
+    val servicio = item.servicio
+    val tonoEstado = when {
+        registro.estado.contains("atenci", ignoreCase = true) -> LinceStatusTone.Error
+        registro.estado.contains("seguimiento", ignoreCase = true) -> LinceStatusTone.Info
+        else -> LinceStatusTone.Success
+    }
+
+    LinceSurfaceCard(variant = LinceSurfaceCardVariant.Default) {
+        Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LinceStatusBadge(text = registro.categoria, tone = LinceStatusTone.Info)
+                    LinceStatusBadge(text = registro.estado, tone = tonoEstado)
+                }
+                LinceStatusBadge(text = "Srv #${servicio.id}", tone = LinceStatusTone.Neutral)
+            }
+            Text(
+                text = servicio.titulo,
+                style = MaterialTheme.typography.titleSmall,
+                color = LinceTheme.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "${registro.autorNombre} · ${formatearFechaHora(registro.fechaHoraMillis)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = LinceTheme.colors.textSecondary
+            )
+            Text(
+                text = registro.descripcion,
+                style = MaterialTheme.typography.bodySmall,
+                color = LinceTheme.colors.textPrimary
+            )
+            registro.evidenciaSimulada?.takeIf { it.isNotBlank() }?.let { adjunto ->
+                Text(
+                    text = "Adjunto simulado: $adjunto",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LinceTheme.colors.greenDark,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VueloAuditoriaCard(servicio: Servicio) {
+    val vuelo = servicio.infoVuelo ?: return
+    LinceSurfaceCard(variant = LinceSurfaceCardVariant.Default) {
+        Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LinceStatusBadge(text = "Vuelo ${vuelo.codigoVuelo}", tone = LinceStatusTone.Info)
+                    LinceStatusBadge(
+                        text = if (vuelo.retrasado) "Retrasado" else "En horario",
+                        tone = if (vuelo.retrasado) LinceStatusTone.Error else LinceStatusTone.Success
+                    )
+                }
+                LinceStatusBadge(text = "Srv #${servicio.id}", tone = LinceStatusTone.Neutral)
+            }
+            Text(
+                text = servicio.titulo,
+                style = MaterialTheme.typography.titleSmall,
+                color = LinceTheme.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Original: ${vuelo.horaOriginal} · Actualizada: ${vuelo.horaActualizada} (${servicio.fecha})",
+                style = MaterialTheme.typography.bodySmall,
+                color = LinceTheme.colors.textSecondary
+            )
+            if (vuelo.retrasado && !vuelo.motivoRetraso.isNullOrBlank()) {
+                Text(
+                    text = "Motivo retraso: ${vuelo.motivoRetraso}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LinceTheme.colors.error,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            vuelo.actualizadoEnMillis?.let { millis ->
+                Text(
+                    text = "Última actualización: ${formatearFechaHora(millis)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LinceTheme.colors.textSecondary
+                )
+            }
+            if (servicio.avisosCorreo.isNotEmpty()) {
+                Text(
+                    text = "Avisos por correo registrados: ${servicio.avisosCorreo.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LinceTheme.colors.greenDark,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }

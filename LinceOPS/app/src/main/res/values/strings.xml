@@ -416,4 +416,21 @@
     <string name="vuelo_motivo_label">Motivo del retraso *</string>
     <string name="vuelo_motivo_placeholder">Ej: Demora en despegue o congestión en terminal</string>
     <string name="vuelo_motivo_error">Debes indicar un motivo obligatorio para reportar el retraso.</string>
+
+    <!-- Detalle EFT: Vuelo, Bitácora y Avisos -->
+    <string name="detalle_vuelo_titulo">Estado de Vuelo</string>
+    <string name="detalle_vuelo_en_horario">En horario</string>
+    <string name="detalle_vuelo_retrasado">Retrasado</string>
+    <string name="detalle_vuelo_hora_original">HORA ORIGINAL</string>
+    <string name="detalle_vuelo_hora_actual">HORA ACTUALIZADA</string>
+    <string name="detalle_vuelo_alerta_retraso">Alerta de retraso: %1$s</string>
+    <string name="detalle_vuelo_actualizado">Actualizado: %1$s</string>
+    <string name="detalle_vuelo_editar">Editar vuelo / retraso</string>
+    <string name="detalle_vuelo_preparar_correo">Preparar aviso por correo</string>
+    <string name="detalle_bitacora_titulo">Bitácora e Historial Operativo</string>
+    <string name="detalle_bitacora_agregar">Agregar bitácora</string>
+    <string name="detalle_bitacora_vacia">Aún no hay entradas registradas en la bitácora.</string>
+    <string name="detalle_bitacora_evidencia">Adjunto simulado: %1$s</string>
+    <string name="detalle_avisos_correo_titulo">Avisos por correo enviados (%1$d)</string>
+    <string name="detalle_avisos_destinatario">Para: %1$s</string>
 </resources>

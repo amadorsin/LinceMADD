@@ -418,4 +418,21 @@
     <string name="vuelo_motivo_label">Delay reason *</string>
     <string name="vuelo_motivo_placeholder">e.g. Departure delay or terminal congestion</string>
     <string name="vuelo_motivo_error">You must provide a reason to report a delay.</string>
+
+    <!-- Detail EFT: Flight, Log & Email Notices -->
+    <string name="detalle_vuelo_titulo">Flight Status</string>
+    <string name="detalle_vuelo_en_horario">On time</string>
+    <string name="detalle_vuelo_retrasado">Delayed</string>
+    <string name="detalle_vuelo_hora_original">ORIGINAL TIME</string>
+    <string name="detalle_vuelo_hora_actual">UPDATED TIME</string>
+    <string name="detalle_vuelo_alerta_retraso">Delay alert: %1$s</string>
+    <string name="detalle_vuelo_actualizado">Updated: %1$s</string>
+    <string name="detalle_vuelo_editar">Edit flight / delay</string>
+    <string name="detalle_vuelo_preparar_correo">Prepare email notice</string>
+    <string name="detalle_bitacora_titulo">Operational Log &amp; History</string>
+    <string name="detalle_bitacora_agregar">Add log entry</string>
+    <string name="detalle_bitacora_vacia">No operational log entries recorded yet.</string>
+    <string name="detalle_bitacora_evidencia">Simulated attachment: %1$s</string>
+    <string name="detalle_avisos_correo_titulo">Email notices sent (%1$d)</string>
+    <string name="detalle_avisos_destinatario">To: %1$s</string>
 </resources>

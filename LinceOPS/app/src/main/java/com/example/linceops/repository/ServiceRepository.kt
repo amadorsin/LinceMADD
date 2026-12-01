@@ -299,7 +299,8 @@ class ServiceRepository(
         usuario: Usuario,
         categoria: String,
         descripcion: String,
-        evidenciaSimulada: String? = null
+        evidenciaSimulada: String? = null,
+        estado: String = "REGISTRADO"
     ): Result<Servicio> {
         val servicio = dao.obtenerServicioPorId(servicioId)
             ?: return error("El servicio no existe.")
@@ -319,6 +320,7 @@ class ServiceRepository(
             categoria = categoriaLimpia,
             descripcion = descripcionLimpia,
             fechaHoraMillis = ahora(),
+            estado = estado.trim().ifBlank { "REGISTRADO" },
             evidenciaSimulada = evidenciaSimulada?.trim()?.takeIf { it.isNotBlank() }
         )
         return guardarHistorialLocal(servicio.copy(bitacoras = servicio.bitacoras + registro))

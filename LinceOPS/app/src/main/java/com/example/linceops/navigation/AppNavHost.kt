@@ -319,6 +319,32 @@ fun AppNavHost(
                                 },
                                 onIrAMarcaje = {
                                     navController.navigate(Destino.Marcaje.createRoute(servicio.id))
+                                },
+                                onRegistrarBitacora = { categoria, descripcion, estado, evidenciaSimulada ->
+                                    serviceViewModel.registrarBitacora(
+                                        servicioId = servicio.id,
+                                        categoria = categoria,
+                                        descripcion = descripcion,
+                                        evidenciaSimulada = evidenciaSimulada,
+                                        estado = estado
+                                    )
+                                },
+                                onActualizarVuelo = { horaActualizada, retrasado, motivoRetraso, codigoVuelo ->
+                                    serviceViewModel.actualizarVuelo(
+                                        servicioId = servicio.id,
+                                        horaActualizada = horaActualizada,
+                                        retrasado = retrasado,
+                                        motivoRetraso = motivoRetraso,
+                                        codigoVuelo = codigoVuelo
+                                    )
+                                },
+                                onRegistrarAvisoCorreo = { destinatario, asunto, resumen ->
+                                    serviceViewModel.registrarAvisoCorreo(
+                                        servicioId = servicio.id,
+                                        destinatarioFicticio = destinatario,
+                                        asunto = asunto,
+                                        resumen = resumen
+                                    )
                                 }
                             )
                         } else {

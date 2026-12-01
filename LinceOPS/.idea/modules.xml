@@ -2,8 +2,6 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/LinceOPS.iml" filepath="$PROJECT_DIR$/.idea/modules/LinceOPS.iml" />
-      <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.iml" filepath="$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.androidTest.iml" filepath="$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.androidTest.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.main.iml" filepath="$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.main.iml" />
       <module fileurl="file://$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.unitTest.iml" filepath="$PROJECT_DIR$/.idea/modules/app/LinceOPS.app.unitTest.iml" />
