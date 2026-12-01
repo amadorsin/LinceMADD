@@ -294,6 +294,144 @@ class ServiceRepository(
         return Result.success(resultado)
     }
 
+    suspend fun registrarBitacora(
+        servicioId: String,
+        usuario: Usuario,
+        categoria: String,
+        descripcion: String,
+        evidenciaSimulada: String? = null
+    ): Result<Servicio> {
+        val servicio = dao.obtenerServicioPorId(servicioId)
+            ?: return error("El servicio no existe.")
+        if (!estaAsignadoEnRol(servicio, usuario)) {
+            return error("Solo el conductor o guía asignado puede registrar bitácora.")
+        }
+
+        val categoriaLimpia = categoria.trim()
+        val descripcionLimpia = descripcion.trim()
+        if (categoriaLimpia.isBlank() || descripcionLimpia.isBlank()) {
+            return error("La categoría y la descripción de la bitácora son obligatorias.")
+        }
+
+        val registro = RegistroBitacora(
+            autorId = usuario.id,
+            autorNombre = usuario.nombre,
+            categoria = categoriaLimpia,
+            descripcion = descripcionLimpia,
+            fechaHoraMillis = ahora(),
+            evidenciaSimulada = evidenciaSimulada?.trim()?.takeIf { it.isNotBlank() }
+        )
+        return guardarHistorialLocal(servicio.copy(bitacoras = servicio.bitacoras + registro))
+    }
+
+    suspend fun actualizarVuelo(
+        servicioId: String,
+        usuario: Usuario,
+        horaActualizada: String,
+        retrasado: Boolean,
+        motivoRetraso: String? = null,
+        codigoVuelo: String? = null
+    ): Result<Servicio> {
+        val servicio = dao.obtenerServicioPorId(servicioId)
+            ?: return error("El servicio no existe.")
+        if (!usuarioPuedeGestionarEft(servicio, usuario)) {
+            return error("No tienes permiso para actualizar el vuelo de este servicio.")
+        }
+
+        val horaLimpia = horaActualizada.trim()
+        if (!esHoraValidaEft(horaLimpia)) {
+            return error("La hora del vuelo debe tener formato HH:mm válido.")
+        }
+        val motivoLimpio = motivoRetraso?.trim()?.takeIf { it.isNotBlank() }
+        if (retrasado && motivoLimpio == null) {
+            return error("Indica el motivo del retraso del vuelo.")
+        }
+
+        val vueloAnterior = servicio.infoVuelo
+        val codigoLimpio = codigoVuelo?.trim()?.takeIf { it.isNotBlank() }
+            ?: vueloAnterior?.codigoVuelo?.trim()?.takeIf { it.isNotBlank() }
+            ?: return error("El código del vuelo es obligatorio.")
+        val horaOriginal = vueloAnterior?.horaOriginal?.takeIf { esHoraValidaEft(it) }
+            ?: servicio.hora.takeIf { esHoraValidaEft(it) }
+            ?: horaLimpia
+        val infoActualizada = InfoVuelo(
+            codigoVuelo = codigoLimpio,
+            horaOriginal = horaOriginal,
+            horaActualizada = horaLimpia,
+            retrasado = retrasado,
+            motivoRetraso = if (retrasado) motivoLimpio else null,
+            actualizadoEnMillis = ahora()
+        )
+        return guardarHistorialLocal(servicio.copy(infoVuelo = infoActualizada))
+    }
+
+    suspend fun registrarAvisoCorreo(
+        servicioId: String,
+        usuario: Usuario,
+        destinatarioFicticio: String,
+        asunto: String,
+        resumen: String
+    ): Result<Servicio> {
+        val servicio = dao.obtenerServicioPorId(servicioId)
+            ?: return error("El servicio no existe.")
+        if (!usuarioPuedeGestionarEft(servicio, usuario)) {
+            return error("No tienes permiso para registrar avisos en este servicio.")
+        }
+
+        val destinatario = destinatarioFicticio.trim()
+        val asuntoLimpio = asunto.trim()
+        val resumenLimpio = resumen.trim()
+        if (destinatario.isBlank() || asuntoLimpio.isBlank() || resumenLimpio.isBlank()) {
+            return error("Destinatario, asunto y resumen del aviso son obligatorios.")
+        }
+        if (!Regex("""^[^\s@]+@[^\s@]+\.[^\s@]+$""").matches(destinatario)) {
+            return error("El destinatario del aviso debe tener formato de correo válido.")
+        }
+
+        val aviso = RegistroAvisoCorreo(
+            destinatarioFicticio = destinatario,
+            asunto = asuntoLimpio,
+            resumen = resumenLimpio,
+            fechaHoraMillis = ahora()
+        )
+        return guardarHistorialLocal(servicio.copy(avisosCorreo = servicio.avisosCorreo + aviso))
+    }
+
+    private fun estaAsignadoEnRol(servicio: Servicio, usuario: Usuario): Boolean =
+        when (usuario.rol) {
+            RolUsuario.CONDUCTOR ->
+                servicio.conductorId == usuario.id ||
+                        (servicio.conductorId == null &&
+                                servicio.guiaId != usuario.id &&
+                                servicio.estaAsignadoA(usuario.id))
+            RolUsuario.GUIA ->
+                servicio.guiaId == usuario.id ||
+                        (servicio.guiaId == null &&
+                                servicio.conductorId != usuario.id &&
+                                servicio.estaAsignadoA(usuario.id))
+            RolUsuario.ADMINISTRADOR -> false
+        }
+
+    private fun usuarioPuedeGestionarEft(servicio: Servicio, usuario: Usuario): Boolean =
+        usuario.rol == RolUsuario.ADMINISTRADOR || estaAsignadoEnRol(servicio, usuario)
+
+    private fun esHoraValidaEft(hora: String): Boolean {
+        if (!Regex("""^\d{2}:\d{2}$""").matches(hora)) return false
+        return runCatching {
+            val parser = SimpleDateFormat("HH:mm", Locale.ROOT).apply { isLenient = false }
+            val fecha = parser.parse(hora) ?: return false
+            parser.format(fecha) == hora
+        }.getOrDefault(false)
+    }
+
+    private suspend fun guardarHistorialLocal(servicio: Servicio): Result<Servicio> =
+        try {
+            dao.guardarServicio(servicio)
+            Result.success(servicio)
+        } catch (error: Exception) {
+            Result.failure(IllegalStateException("No se pudo guardar el historial local del servicio.", error))
+        }
+
     private suspend fun enviarMarcajeAlBackend(
         servicio: Servicio,
         usuarioId: String,

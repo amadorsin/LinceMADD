@@ -5,9 +5,12 @@ import com.example.linceops.model.CodigoOficina
 import com.example.linceops.model.CodigoSrv
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.EstadoTourplan
+import com.example.linceops.model.InfoVuelo
 import com.example.linceops.model.Marcaje
 import com.example.linceops.model.Pasajero
 import com.example.linceops.model.ParticipacionServicio
+import com.example.linceops.model.RegistroAvisoCorreo
+import com.example.linceops.model.RegistroBitacora
 import com.example.linceops.model.StatusPL
 import com.example.linceops.model.TipoServicio
 import com.example.linceops.model.TipoVehiculo
@@ -142,5 +145,66 @@ class ConvertersTest {
             emptyList<ParticipacionServicio>(),
             converters.toParticipacionList(converters.fromParticipacionList(emptyList()))
         )
+    }
+
+    @Test
+    fun listaBitacoras_jsonBidireccionalConCamposOpcionalesYVacia() {
+        val original = listOf(
+            RegistroBitacora(
+                id = "bit-1",
+                autorId = "20",
+                autorNombre = "Conductor QA",
+                categoria = "Ruta",
+                descripcion = "Demora en salida",
+                fechaHoraMillis = 1_700_000_000_000L,
+                evidenciaSimulada = "foto://evidencia"
+            ),
+            RegistroBitacora(
+                id = "bit-2",
+                autorId = "12",
+                autorNombre = "Guía QA",
+                categoria = "Pasajeros",
+                descripcion = "Grupo completo",
+                fechaHoraMillis = 1_700_000_100_000L,
+                evidenciaSimulada = null
+            )
+        )
+
+        assertEquals(original, converters.toBitacoraList(converters.fromBitacoraList(original)))
+        assertEquals(emptyList<RegistroBitacora>(), converters.toBitacoraList(converters.fromBitacoraList(emptyList())))
+        assertEquals(emptyList<RegistroBitacora>(), converters.toBitacoraList(""))
+    }
+
+    @Test
+    fun infoVuelo_jsonBidireccionalYValoresNulos() {
+        val original = InfoVuelo(
+            codigoVuelo = "LA-123",
+            horaOriginal = "09:30",
+            horaActualizada = "10:15",
+            retrasado = true,
+            motivoRetraso = "Clima",
+            actualizadoEnMillis = 1_700_000_000_000L
+        )
+
+        assertEquals(original, converters.toInfoVuelo(converters.fromInfoVuelo(original)))
+        assertNull(converters.fromInfoVuelo(null))
+        assertNull(converters.toInfoVuelo(null))
+        assertNull(converters.toInfoVuelo(""))
+    }
+
+    @Test
+    fun listaAvisosCorreo_jsonBidireccionalIncluyeVaciaYNula() {
+        val original = listOf(
+            RegistroAvisoCorreo(
+                destinatarioFicticio = "qa@example.test",
+                asunto = "Actualización de vuelo",
+                resumen = "Vuelo LA-123 retrasado",
+                fechaHoraMillis = 1_700_000_000_000L
+            )
+        )
+
+        assertEquals(original, converters.toAvisoCorreoList(converters.fromAvisoCorreoList(original)))
+        assertEquals(emptyList<RegistroAvisoCorreo>(), converters.toAvisoCorreoList(converters.fromAvisoCorreoList(emptyList())))
+        assertEquals(emptyList<RegistroAvisoCorreo>(), converters.toAvisoCorreoList(null))
     }
 }

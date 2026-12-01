@@ -2,6 +2,7 @@ package com.example.linceops.repository
 
 import com.example.linceops.data.local.EstadoSyncHito
 import com.example.linceops.data.local.HitoPendienteEntity
+import com.example.linceops.data.local.ServicioDao
 import com.example.linceops.fakes.FakeHitoPendienteDao
 import com.example.linceops.fakes.FakeBackendApi
 import com.example.linceops.fakes.FakeSouthboundApi
@@ -11,10 +12,14 @@ import com.example.linceops.model.Administrador
 import com.example.linceops.model.Conductor
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.Guia
+import com.example.linceops.model.InfoVuelo
 import com.example.linceops.model.Marcaje
 import com.example.linceops.model.ParticipacionServicio
+import com.example.linceops.model.RegistroAvisoCorreo
+import com.example.linceops.model.RegistroBitacora
 import com.example.linceops.model.Servicio
 import com.example.linceops.network.BackendRetrofitClient
+import com.example.linceops.network.SouthboundApi
 import com.example.linceops.network.dto.AuthResponseDto
 import com.example.linceops.network.dto.BloqueoCalendarioDto
 import com.example.linceops.network.dto.GeocercaDto
@@ -23,6 +28,7 @@ import com.example.linceops.network.dto.IncidenciaDto
 import com.example.linceops.network.dto.MensajeResponseDto
 import com.example.linceops.network.dto.ResumenDto
 import com.example.linceops.network.dto.RespuestaSimpleDto
+import com.example.linceops.network.dto.RespuestaPaginadaDto
 import com.example.linceops.network.dto.ServicioDto
 import com.example.linceops.network.dto.PersonaRefDto
 import com.example.linceops.network.dto.PaxDto
@@ -121,6 +127,27 @@ class ServiceRepositoryTest {
         cliente = ClienteDto(nombre = "Agencia"),
         vehiculo = VehiculoDto(patente = "ABCD12", tipo = "VAN", capacidad = 8)
     )
+
+    private fun southboundConCuerpoError(rawBody: String): SouthboundApi =
+        object : SouthboundApi by FakeSouthboundApi() {
+            override suspend fun obtenerServicios(
+                fechaDesde: String?,
+                fechaHasta: String?,
+                oficina: String?,
+                tipo: String?,
+                estadoServicio: String?,
+                estadoReserva: String?,
+                statusPL: String?,
+                clienteId: Int?,
+                guiaId: Int?,
+                transportistaId: Int?,
+                q: String?,
+                orden: String?,
+                page: Int,
+                pageSize: Int
+            ): Response<RespuestaPaginadaDto<ServicioDto>> =
+                Response.error(503, rawBody.toResponseBody("application/json".toMediaType()))
+        }
 
     @Test
     fun autenticar_correosDelSistema() = runBlocking {
@@ -432,16 +459,27 @@ class ServiceRepositoryTest {
     @Test
     fun obtenerServicios_httpErrorParseaApiErrorYJsonMalformadoHaceFallback() = runBlocking {
         dao.guardarServicio(servicio())
-        southbound.codigoServicios = 503
-        southbound.cuerpoErrorServicios =
-            """{"error":{"code":"SOUTHBOUND_DOWN","message":"Servicio no disponible","requestId":"r-1"}}"""
+        val repoConApiError = ServiceRepository(
+            dao = dao,
+            hitoPendienteDao = hitoDao,
+            backendApi = backend,
+            southboundApi = southboundConCuerpoError(
+                """{"error":{"code":"SOUTHBOUND_DOWN","message":"Servicio no disponible","requestId":"r-1"}}"""
+            )
+        )
 
-        val (conApiError, offlineConApiError) = repository.obtenerServicios("20")
+        val (conApiError, offlineConApiError) = repoConApiError.obtenerServicios("20")
         assertTrue(offlineConApiError)
         assertEquals(listOf("100"), conApiError.map { it.id })
 
-        southbound.cuerpoErrorServicios = "not-json"
-        val (conErrorMalformado, offlineConErrorMalformado) = repository.obtenerServicios("20")
+        val repoConJsonMalformado = ServiceRepository(
+            dao = dao,
+            hitoPendienteDao = hitoDao,
+            backendApi = backend,
+            southboundApi = southboundConCuerpoError("not-json")
+        )
+        val (conErrorMalformado, offlineConErrorMalformado) =
+            repoConJsonMalformado.obtenerServicios("20")
         assertTrue(offlineConErrorMalformado)
         assertEquals(listOf("100"), conErrorMalformado.map { it.id })
     }
@@ -824,5 +862,275 @@ class ServiceRepositoryTest {
         dao.guardarServicio(servicio())
         backend.respuestaRegistrarConfirmacion = { throw IOException("sin red") }
         assertTrue(repository.cambiarEstadoServicio("100", "20", EstadoServicio.RECHAZADO).isSuccess)
+    }
+
+    @Test
+    fun registrarBitacora_validaCamposRolAsignacionYPersisteEnRoom() = runBlocking {
+        val asignado = servicio(
+            participaciones = listOf(
+                ParticipacionServicio("20", EstadoServicio.CONFIRMADO),
+                ParticipacionServicio("12", EstadoServicio.CONFIRMADO)
+            )
+        ).copy(conductorId = "20", guiaId = "12")
+        dao.guardarServicio(asignado)
+        val conductor = Conductor("20", "Matías Soto", "driver@linceops.cl", "A2")
+        val guia = Guia("12", "Camila Rojas", "guia@linceops.cl")
+
+        val resultado = repository.registrarBitacora(
+            servicioId = "100",
+            usuario = conductor,
+            categoria = " Ruta ",
+            descripcion = "  Demora en salida  ",
+            evidenciaSimulada = "  foto://evidencia  "
+        )
+
+        assertTrue(resultado.isSuccess)
+        val registro = dao.snapshot().single().bitacoras.single()
+        assertEquals("20", registro.autorId)
+        assertEquals("Matías Soto", registro.autorNombre)
+        assertEquals("Ruta", registro.categoria)
+        assertEquals("Demora en salida", registro.descripcion)
+        assertEquals("foto://evidencia", registro.evidenciaSimulada)
+
+        assertTrue(
+            repository.registrarBitacora("100", guia, "Pasajeros", "Grupo completo").isSuccess
+        )
+        val historialAntesDeRechazos = dao.snapshot().single().bitacoras
+        assertTrue(
+            repository.registrarBitacora("100", conductor, " ", "Descripción").isFailure
+        )
+        assertTrue(
+            repository.registrarBitacora("100", conductor, "Ruta", "  ").isFailure
+        )
+        assertTrue(
+            repository.registrarBitacora(
+                "100",
+                Conductor("99", "No asignado", "other@linceops.cl", "A2"),
+                "Ruta",
+                "Intento"
+            ).isFailure
+        )
+        assertTrue(
+            repository.registrarBitacora(
+                "100",
+                Administrador("A301", "Admin", "admin@linceops.cl"),
+                "Ruta",
+                "Intento"
+            ).isFailure
+        )
+        assertEquals(historialAntesDeRechazos, dao.snapshot().single().bitacoras)
+        assertEquals(2_000L, dao.snapshot().single().bitacoras.first().fechaHoraMillis)
+
+        dao.guardarServicio(
+            servicio(
+                participaciones = listOf(ParticipacionServicio("12", EstadoServicio.CONFIRMADO))
+            ).copy(guiaId = "12")
+        )
+        val conductorConIdDeGuia = Conductor("12", "No es el guía", "driver12@linceops.cl", "A2")
+        assertTrue(
+            repository.registrarBitacora("100", conductorConIdDeGuia, "Ruta", "Intento").isFailure
+        )
+    }
+
+    @Test
+    fun actualizarVuelo_validaHoraRetrasoYGuardaInfoVuelo() = runBlocking {
+        val asignado = servicio().copy(
+            conductorId = "20",
+            infoVuelo = InfoVuelo(
+                codigoVuelo = "LA-123",
+                horaOriginal = "09:00",
+                horaActualizada = "09:00"
+            )
+        )
+        dao.guardarServicio(asignado)
+        val conductor = Conductor("20", "Matías Soto", "driver@linceops.cl", "A2")
+
+        val resultado = repository.actualizarVuelo(
+            servicioId = "100",
+            usuario = conductor,
+            horaActualizada = "10:15",
+            retrasado = true,
+            motivoRetraso = "  Clima  "
+        )
+
+        assertTrue(resultado.isSuccess)
+        val vuelo = dao.snapshot().single().infoVuelo!!
+        assertEquals("LA-123", vuelo.codigoVuelo)
+        assertEquals("09:00", vuelo.horaOriginal)
+        assertEquals("10:15", vuelo.horaActualizada)
+        assertTrue(vuelo.retrasado)
+        assertEquals("Clima", vuelo.motivoRetraso)
+        assertEquals(2_000L, vuelo.actualizadoEnMillis)
+
+        val antesDeErrores = vuelo
+        assertTrue(
+            repository.actualizarVuelo(
+                "100", conductor, "25:80", retrasado = false
+            ).isFailure
+        )
+        assertTrue(
+            repository.actualizarVuelo(
+                "100", conductor, "10:30", retrasado = true, motivoRetraso = " "
+            ).isFailure
+        )
+        assertTrue(
+            repository.actualizarVuelo(
+                "100",
+                Guia("12", "Guía no asignada", "guia@linceops.cl"),
+                "10:30",
+                retrasado = false
+            ).isFailure
+        )
+        assertEquals(antesDeErrores, dao.snapshot().single().infoVuelo)
+
+        val puntual = repository.actualizarVuelo(
+            "100",
+            conductor,
+            "10:30",
+            retrasado = false,
+            motivoRetraso = "No aplica",
+            codigoVuelo = "LA-456"
+        )
+        assertTrue(puntual.isSuccess)
+        assertEquals("LA-456", dao.snapshot().single().infoVuelo?.codigoVuelo)
+        assertEquals("10:30", dao.snapshot().single().infoVuelo?.horaActualizada)
+        assertNull(dao.snapshot().single().infoVuelo?.motivoRetraso)
+    }
+
+    @Test
+    fun registrarAvisoCorreo_validaDatosRolYPersisteHistorial() = runBlocking {
+        dao.guardarServicio(servicio().copy(conductorId = "20"))
+        val conductor = Conductor("20", "Matías Soto", "driver@linceops.cl", "A2")
+
+        val resultado = repository.registrarAvisoCorreo(
+            servicioId = "100",
+            usuario = conductor,
+            destinatarioFicticio = " pasajero@example.test ",
+            asunto = " Vuelo actualizado ",
+            resumen = " Nuevo horario 10:15 "
+        )
+
+        assertTrue(resultado.isSuccess)
+        val aviso = dao.snapshot().single().avisosCorreo.single()
+        assertEquals(
+            RegistroAvisoCorreo(
+                destinatarioFicticio = "pasajero@example.test",
+                asunto = "Vuelo actualizado",
+                resumen = "Nuevo horario 10:15",
+                fechaHoraMillis = 2_000L
+            ),
+            aviso
+        )
+
+        val avisosAntesDeErrores = dao.snapshot().single().avisosCorreo
+        assertTrue(
+            repository.registrarAvisoCorreo(
+                "100", conductor, "no-es-correo", "Asunto", "Resumen"
+            ).isFailure
+        )
+        assertTrue(
+            repository.registrarAvisoCorreo(
+                "100", conductor, "pasajero@example.test", " ", "Resumen"
+            ).isFailure
+        )
+        assertTrue(
+            repository.registrarAvisoCorreo(
+                "100",
+                Guia("12", "No asignada", "guia@linceops.cl"),
+                "pasajero@example.test",
+                "Asunto",
+                "Resumen"
+            ).isFailure
+        )
+        assertEquals(avisosAntesDeErrores, dao.snapshot().single().avisosCorreo)
+    }
+
+    @Test
+    fun operacionesEftRechazanServicioInexistente() = runBlocking {
+        val conductor = Conductor("20", "Matías Soto", "driver@linceops.cl", "A2")
+
+        assertTrue(
+            repository.registrarBitacora("no-existe", conductor, "Ruta", "Descripción").isFailure
+        )
+        assertTrue(
+            repository.actualizarVuelo(
+                "no-existe", conductor, "10:30", retrasado = false
+            ).isFailure
+        )
+        assertTrue(
+            repository.registrarAvisoCorreo(
+                "no-existe", conductor, "qa@example.test", "Asunto", "Resumen"
+            ).isFailure
+        )
+    }
+
+    @Test
+    fun actualizarVueloSinInfoPrevioUsaHoraNuevaYExigeCodigo() = runBlocking {
+        val conductor = Conductor("20", "Matías Soto", "driver@linceops.cl", "A2")
+        val sinInfo = servicio().copy(conductorId = "20", hora = "hora inválida")
+        dao.guardarServicio(sinInfo)
+
+        val sinCodigo = repository.actualizarVuelo(
+            "100", conductor, "10:15", retrasado = false
+        )
+        assertTrue(sinCodigo.isFailure)
+        assertEquals("El código del vuelo es obligatorio.", sinCodigo.exceptionOrNull()?.message)
+
+        val actualizado = repository.actualizarVuelo(
+            "100",
+            conductor,
+            "10:15",
+            retrasado = false,
+            codigoVuelo = "LA-456"
+        )
+        assertTrue(actualizado.isSuccess)
+        assertEquals("10:15", dao.snapshot().single().infoVuelo?.horaOriginal)
+
+        dao.guardarServicio(
+            servicio(estado = EstadoServicio.CONFIRMADO).copy(
+                conductorId = "20",
+                hora = "08:00",
+                infoVuelo = InfoVuelo("LA-123", "hora inválida")
+            )
+        )
+        val usaHoraProgramada = repository.actualizarVuelo(
+            "100", conductor, "11:00", retrasado = false
+        )
+        assertTrue(usaHoraProgramada.isSuccess)
+        assertEquals("08:00", dao.snapshot().single().infoVuelo?.horaOriginal)
+    }
+
+    @Test
+    fun guardarHistorialLocalDevuelveErrorSiRoomFalla() = runBlocking {
+        val existente = servicio().copy(conductorId = "20")
+        val daoConFalla = object : ServicioDao {
+            override suspend fun obtenerTodosLosServicios(): List<Servicio> = listOf(existente)
+            override suspend fun obtenerServicioPorId(servicioId: String): Servicio? =
+                existente.takeIf { it.id == servicioId }
+            override suspend fun guardarServicio(servicio: Servicio) {
+                throw IOException("Room no disponible")
+            }
+            override suspend fun guardarServiciosIniciales(servicios: List<Servicio>) = Unit
+            override suspend fun limpiarTabla() = Unit
+        }
+        val repo = ServiceRepository(
+            dao = daoConFalla,
+            hitoPendienteDao = hitoDao,
+            backendApi = backend,
+            southboundApi = southbound
+        )
+
+        val resultado = repo.registrarBitacora(
+            servicioId = "100",
+            usuario = Conductor("20", "Matías Soto", "driver@linceops.cl", "A2"),
+            categoria = "Ruta",
+            descripcion = "Prueba"
+        )
+
+        assertTrue(resultado.isFailure)
+        assertEquals(
+            "No se pudo guardar el historial local del servicio.",
+            resultado.exceptionOrNull()?.message
+        )
     }
 }
