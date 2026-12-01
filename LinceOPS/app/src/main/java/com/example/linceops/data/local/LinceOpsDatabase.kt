@@ -9,7 +9,7 @@ import com.example.linceops.model.Servicio
 
 @Database(
     entities = [Servicio::class, HitoPendienteEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 @TypeConverters(Converters::class)

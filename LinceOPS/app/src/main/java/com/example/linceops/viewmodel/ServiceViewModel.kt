@@ -9,6 +9,7 @@ import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.RolUsuario
 import com.example.linceops.model.Servicio
 import com.example.linceops.model.TipoServicio
+import com.example.linceops.model.Usuario
 import com.example.linceops.network.BackendRetrofitClient
 import com.example.linceops.repository.ServiceRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -319,6 +320,106 @@ class ServiceViewModel(
                 onFailure = {
                     _uiState.value = _uiState.value.copy(
                         error = it.message ?: "No se pudo guardar el cambio.",
+                        mensaje = null
+                    )
+                }
+            )
+        }
+    }
+
+    fun registrarBitacora(
+        servicioId: String,
+        categoria: String,
+        descripcion: String,
+        evidenciaSimulada: String? = null
+    ) {
+        ejecutarOperacionHistorial("Bitácora registrada localmente.") { usuario ->
+            repository.registrarBitacora(
+                servicioId = servicioId,
+                usuario = usuario,
+                categoria = categoria,
+                descripcion = descripcion,
+                evidenciaSimulada = evidenciaSimulada
+            )
+        }
+    }
+
+    fun actualizarVuelo(
+        servicioId: String,
+        horaActualizada: String,
+        retrasado: Boolean,
+        motivoRetraso: String? = null,
+        codigoVuelo: String? = null
+    ) {
+        ejecutarOperacionHistorial("Información de vuelo actualizada localmente.") { usuario ->
+            repository.actualizarVuelo(
+                servicioId = servicioId,
+                usuario = usuario,
+                horaActualizada = horaActualizada,
+                retrasado = retrasado,
+                motivoRetraso = motivoRetraso,
+                codigoVuelo = codigoVuelo
+            )
+        }
+    }
+
+    fun registrarAvisoCorreo(
+        servicioId: String,
+        destinatarioFicticio: String,
+        asunto: String,
+        resumen: String
+    ) {
+        ejecutarOperacionHistorial("Aviso de correo registrado localmente.") { usuario ->
+            repository.registrarAvisoCorreo(
+                servicioId = servicioId,
+                usuario = usuario,
+                destinatarioFicticio = destinatarioFicticio,
+                asunto = asunto,
+                resumen = resumen
+            )
+        }
+    }
+
+    private fun ejecutarOperacionHistorial(
+        mensajeExito: String,
+        operacion: suspend (Usuario) -> Result<Servicio>
+    ) {
+        val usuario = _uiState.value.usuarioLogueado
+        if (usuario == null) {
+            _uiState.value = _uiState.value.copy(
+                error = "Primero debes iniciar sesión.",
+                mensaje = null,
+                isLoading = false
+            )
+            return
+        }
+
+        _uiState.value = _uiState.value.copy(isLoading = true, error = null, mensaje = null)
+        viewModelScope.launch {
+            operacion(usuario).fold(
+                onSuccess = { actualizado ->
+                    val estadoActual = _uiState.value
+                    val estabaEnTotales = estadoActual.serviciosTotales.any { it.id == actualizado.id }
+                    _uiState.value = estadoActual.copy(
+                        servicios = estadoActual.servicios.map {
+                            if (it.id == actualizado.id) actualizado else it
+                        },
+                        serviciosTotales = if (estabaEnTotales) {
+                            estadoActual.serviciosTotales.map {
+                                if (it.id == actualizado.id) actualizado else it
+                            }
+                        } else {
+                            estadoActual.serviciosTotales + actualizado
+                        },
+                        isLoading = false,
+                        mensaje = mensajeExito,
+                        error = null
+                    )
+                },
+                onFailure = { error ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        error = error.message ?: "No se pudo actualizar el historial del servicio.",
                         mensaje = null
                     )
                 }
