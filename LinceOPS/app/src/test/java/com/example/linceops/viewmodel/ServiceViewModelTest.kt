@@ -9,6 +9,7 @@ import com.example.linceops.fakes.FakeServicioDao
 import com.example.linceops.fakes.MainDispatcherRule
 import com.example.linceops.model.Conductor
 import com.example.linceops.model.EstadoServicio
+import com.example.linceops.model.InfoVuelo
 import com.example.linceops.model.Marcaje
 import com.example.linceops.model.ParticipacionServicio
 import com.example.linceops.model.Servicio
@@ -189,6 +190,9 @@ class ServiceViewModelTest {
             viewModelPorDefecto.uiState.value.hitosPendientesSync == 1
         }
         assertTrue(ServiceUiState(isLoading = true).isLoading)
+        assertNull(viewModelPorDefecto.uiState.value.usuarioLogueado)
+        viewModelPorDefecto.sincronizarAhora()
+        viewModelPorDefecto.cerrarSesion()
         assertNull(viewModelPorDefecto.uiState.value.usuarioLogueado)
     }
 
@@ -424,6 +428,29 @@ class ServiceViewModelTest {
     }
 
     @Test
+    fun rollbackOfflineConSesionRefrescaListaDeServicios() = runBlocking {
+        southbound.servicios = listOf(servicioDto())
+        viewModel.iniciarSesion("driver@linceops.cl")
+        esperar { viewModel.uiState.value.serviciosTotales.any { it.id == "100" } }
+        val llamadasAntesDelRollback = southbound.llamadasServicios
+
+        hitoDao.insertarOActualizar(hito("rollback", EstadoSyncHito.PENDIENTE))
+        esperar { viewModel.uiState.value.hitosPendientesSync == 1 }
+        hitoDao.actualizarEstado(
+            clave = "rollback",
+            estado = EstadoSyncHito.ERROR_VALIDACION,
+            intentos = 1,
+            error = "Validación de geocerca"
+        )
+
+        esperar {
+            viewModel.uiState.value.errorSyncOffline == "Validación de geocerca" &&
+                    southbound.llamadasServicios > llamadasAntesDelRollback
+        }
+        assertTrue(viewModel.uiState.value.servicios.any { it.id == "100" })
+    }
+
+    @Test
     fun sincronizarAhora_invocaProgramarSync() = runBlocking {
         viewModel.sincronizarAhora()
         assertEquals(1, syncCalls)
@@ -453,6 +480,43 @@ class ServiceViewModelTest {
 
         assertEquals("Primero debes iniciar sesión.", viewModel.uiState.value.error)
         assertNull(viewModel.uiState.value.mensaje)
+    }
+
+    @Test
+    fun accionesEftSinSesionActualizanErrorSinMarcarCarga() = runBlocking {
+        viewModel.registrarBitacora("100", "Ruta", "Descripción")
+        assertEquals("Primero debes iniciar sesión.", viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isLoading)
+
+        viewModel.actualizarVuelo("100", "10:00", retrasado = false)
+        assertEquals("Primero debes iniciar sesión.", viewModel.uiState.value.error)
+
+        viewModel.registrarAvisoCorreo(
+            "100", "qa@example.test", "Asunto", "Resumen"
+        )
+        assertEquals("Primero debes iniciar sesión.", viewModel.uiState.value.error)
+        assertNull(viewModel.uiState.value.mensaje)
+    }
+
+    @Test
+    fun cambiarEstadoServicio_conSesionYServicioInexistentePublicaErrorRepository() = runBlocking {
+        viewModel.iniciarSesion("driver@linceops.cl")
+
+        viewModel.cambiarEstadoServicio("no-existe", EstadoServicio.CONFIRMADO)
+
+        assertEquals("El servicio no existe.", viewModel.uiState.value.error)
+        assertNull(viewModel.uiState.value.mensaje)
+    }
+
+    @Test
+    fun reasignarServicio_sinSesionNoModificaServiciosNiMensajes() = runBlocking {
+        dao.guardarServicio(servicioPrueba("100"))
+
+        viewModel.reasignarServicio("100")
+
+        assertEquals(EstadoServicio.PENDIENTE, dao.snapshot().single().estado)
+        assertNull(viewModel.uiState.value.mensaje)
+        assertNull(viewModel.uiState.value.error)
     }
 
     @Test
@@ -736,5 +800,109 @@ class ServiceViewModelTest {
         viewModel.reasignarServicio("999")
         assertEquals("El servicio no existe.", viewModel.uiState.value.error)
         assertNull(viewModel.uiState.value.mensaje)
+    }
+
+    @Test
+    fun accionesEftActualizanHistorialRoomYUiStateEnExitoYError() = runBlocking {
+        dao.guardarServicio(
+            servicioAsignado(estado = EstadoServicio.CONFIRMADO).copy(
+                infoVuelo = InfoVuelo(
+                    codigoVuelo = "LA-123",
+                    horaOriginal = "09:00"
+                )
+            )
+        )
+        viewModel.iniciarSesion("driver@linceops.cl")
+
+        viewModel.registrarBitacora(
+            servicioId = "100",
+            categoria = "Ruta",
+            descripcion = "Grupo embarcado"
+        )
+        assertEquals("Bitácora registrada localmente.", viewModel.uiState.value.mensaje)
+        assertNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isLoading)
+        assertEquals(
+            "Grupo embarcado",
+            viewModel.obtenerServicio("100")?.bitacoras?.single()?.descripcion
+        )
+
+        viewModel.registrarBitacora("100", " ", "Descripción vacía")
+        assertEquals(
+            "La categoría y la descripción de la bitácora son obligatorias.",
+            viewModel.uiState.value.error
+        )
+        assertNull(viewModel.uiState.value.mensaje)
+        assertEquals(1, viewModel.obtenerServicio("100")?.bitacoras?.size)
+
+        viewModel.actualizarVuelo(
+            servicioId = "100",
+            horaActualizada = "10:45",
+            retrasado = true,
+            motivoRetraso = "Clima"
+        )
+        assertEquals("Información de vuelo actualizada localmente.", viewModel.uiState.value.mensaje)
+        assertEquals("10:45", viewModel.obtenerServicio("100")?.infoVuelo?.horaActualizada)
+        assertEquals("Clima", viewModel.obtenerServicio("100")?.infoVuelo?.motivoRetraso)
+
+        viewModel.actualizarVuelo("100", "11:00", retrasado = false)
+        assertEquals("LA-123", viewModel.obtenerServicio("100")?.infoVuelo?.codigoVuelo)
+        assertEquals("11:00", viewModel.obtenerServicio("100")?.infoVuelo?.horaActualizada)
+        assertNull(viewModel.obtenerServicio("100")?.infoVuelo?.motivoRetraso)
+
+        viewModel.actualizarVuelo(
+            servicioId = "100",
+            horaActualizada = "11:00",
+            retrasado = true,
+            motivoRetraso = " "
+        )
+        assertEquals("Indica el motivo del retraso del vuelo.", viewModel.uiState.value.error)
+        assertNull(viewModel.uiState.value.mensaje)
+        assertEquals("11:00", viewModel.obtenerServicio("100")?.infoVuelo?.horaActualizada)
+
+        viewModel.registrarAvisoCorreo(
+            servicioId = "100",
+            destinatarioFicticio = "pasajero@example.test",
+            asunto = "Vuelo actualizado",
+            resumen = "Nuevo horario 10:45"
+        )
+        assertEquals("Aviso de correo registrado localmente.", viewModel.uiState.value.mensaje)
+        assertEquals(
+            "pasajero@example.test",
+            viewModel.obtenerServicio("100")?.avisosCorreo?.single()?.destinatarioFicticio
+        )
+
+        viewModel.registrarAvisoCorreo("100", "destinatario-inválido", "Asunto", "Resumen")
+        assertEquals(
+            "El destinatario del aviso debe tener formato de correo válido.",
+            viewModel.uiState.value.error
+        )
+        assertNull(viewModel.uiState.value.mensaje)
+        assertEquals(1, viewModel.obtenerServicio("100")?.avisosCorreo?.size)
+    }
+
+    @Test
+    fun operacionEftAgregaServicioActualizadoATotalesSiNoEstabaEnMemoria() = runBlocking {
+        viewModel.iniciarSesion("admin@linceops.cl")
+        assertTrue(viewModel.uiState.value.serviciosTotales.isEmpty())
+        dao.guardarServicio(
+            servicioPrueba("local-no-cargado").copy(
+                infoVuelo = InfoVuelo("LA-500", "09:00")
+            )
+        )
+
+        viewModel.actualizarVuelo(
+            servicioId = "local-no-cargado",
+            horaActualizada = "09:45",
+            retrasado = false
+        )
+
+        assertEquals(
+            "Información de vuelo actualizada localmente.",
+            viewModel.uiState.value.mensaje
+        )
+        assertEquals("local-no-cargado", viewModel.uiState.value.serviciosTotales.single().id)
+        assertEquals("09:45", viewModel.obtenerServicio("local-no-cargado")?.infoVuelo?.horaActualizada)
+        assertTrue(viewModel.uiState.value.servicios.isEmpty())
     }
 }

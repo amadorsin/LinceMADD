@@ -5,8 +5,11 @@ import com.example.linceops.model.CodigoOficina
 import com.example.linceops.model.CodigoSrv
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.EstadoTourplan
+import com.example.linceops.model.InfoVuelo
 import com.example.linceops.model.ParticipacionServicio
 import com.example.linceops.model.Pasajero
+import com.example.linceops.model.RegistroAvisoCorreo
+import com.example.linceops.model.RegistroBitacora
 import com.example.linceops.model.Servicio
 import com.example.linceops.model.StatusPL
 import com.example.linceops.model.TipoServicio
@@ -219,5 +222,69 @@ class ServicioMappersTest {
         assertEquals(2, entidad.participaciones.size)
         assertEquals(setOf("20", "12"), entidad.participaciones.map { it.usuarioId }.toSet())
         assertTrue(entidad.participaciones.all { it.estado == EstadoServicio.CONFIRMADO })
+    }
+
+    @Test
+    fun detallePasajerosVacio_generaPasajerosFicticiosDeterministas() {
+        val remoto = dto(id = 321).copy(
+            pax = PaxDto(total = 4),
+            idiomaRequerido = IdiomaDto(codigo = "EN")
+        )
+
+        val primeraCarga = remoto.aEntidadLocal(null)
+        val resincronizacion = remoto.aEntidadLocal(null)
+
+        assertEquals(4, primeraCarga.detallePasajeros.size)
+        assertEquals(primeraCarga.detallePasajeros, resincronizacion.detallePasajeros)
+        assertTrue(primeraCarga.detallePasajeros.all { it.idioma == CodigoIdioma.EN.nombre })
+    }
+
+    @Test
+    fun servicioExistente_preservaBitacorasVueloYAvisosCorreoLocales() {
+        val bitacoras = listOf(
+            RegistroBitacora(
+                id = "bit-local",
+                autorId = "20",
+                autorNombre = "Conductor",
+                categoria = "Ruta",
+                descripcion = "Demora reportada",
+                fechaHoraMillis = 1_700_000_000_000L
+            )
+        )
+        val vuelo = InfoVuelo(
+            codigoVuelo = "LA-123",
+            horaOriginal = "09:30",
+            horaActualizada = "10:15",
+            retrasado = true,
+            motivoRetraso = "Clima",
+            actualizadoEnMillis = 1_700_000_100_000L
+        )
+        val avisos = listOf(
+            RegistroAvisoCorreo(
+                destinatarioFicticio = "qa@example.test",
+                asunto = "Vuelo actualizado",
+                resumen = "Nuevo horario 10:15",
+                fechaHoraMillis = 1_700_000_200_000L
+            )
+        )
+        val existente = Servicio(
+            id = "1",
+            titulo = "Servicio local",
+            origenDestino = "Hotel -> Aeropuerto",
+            fecha = "2026-11-20",
+            hora = "09:00",
+            pickup = "Hotel",
+            estado = EstadoServicio.CONFIRMADO,
+            pasajeros = 1,
+            bitacoras = bitacoras,
+            infoVuelo = vuelo,
+            avisosCorreo = avisos
+        )
+
+        val actualizado = dto(statusPL = "CF").aEntidadLocal(existente)
+
+        assertEquals(bitacoras, actualizado.bitacoras)
+        assertEquals(vuelo, actualizado.infoVuelo)
+        assertEquals(avisos, actualizado.avisosCorreo)
     }
 }
