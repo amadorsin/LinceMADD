@@ -435,4 +435,47 @@
     <string name="detalle_bitacora_evidencia">Simulated attachment: %1$s</string>
     <string name="detalle_avisos_correo_titulo">Email notices sent (%1$d)</string>
     <string name="detalle_avisos_destinatario">To: %1$s</string>
+    <!-- Dashboard & Coordination Center -->
+    <string name="dashboard_ver_equipo_vehiculos">View team &amp; vehicles</string>
+    <string name="dashboard_ver_hitos_incidencias">View all milestones &amp; incidents</string>
+
+    <string name="coord_titulo">Coordination Center</string>
+    <string name="coord_volver">Back</string>
+    <string name="coord_actualizar">Refresh</string>
+    <string name="coord_tab_hitos">Milestones</string>
+    <string name="coord_tab_incidencias">Incidents</string>
+    <string name="coord_tab_bitacoras">Logs</string>
+    <string name="coord_tab_vuelos">Flights</string>
+    <string name="coord_tab_equipo">Team</string>
+    <string name="coord_tab_vehiculos">Vehicles</string>
+    <string name="coord_filtro_guias">Guides</string>
+    <string name="coord_filtro_conductores">Drivers</string>
+    <string name="coord_todas_oficinas">All offices</string>
+    <string name="coord_vacio_hitos_titulo">No milestones recorded</string>
+    <string name="coord_vacio_hitos_desc">All Check-Ins and Check-Outs will appear here.</string>
+    <string name="coord_vacio_incidencias_titulo">No incidents</string>
+    <string name="coord_vacio_incidencias_desc">No geofence or delay alerts recorded.</string>
+    <string name="coord_vacio_bitacoras_titulo">No operational logs</string>
+    <string name="coord_vacio_bitacoras_desc">Reports logged by Drivers and Guides will appear here.</string>
+    <string name="coord_vacio_vuelos_titulo">No monitored flights</string>
+    <string name="coord_vacio_vuelos_desc">Airport services and their delays will appear here.</string>
+    <string name="coord_vacio_equipo_titulo">No staff in this filter</string>
+    <string name="coord_vacio_equipo_desc">Try changing the role or office.</string>
+    <string name="coord_vacio_vehiculos_titulo">No vehicles available</string>
+    <string name="coord_vacio_vehiculos_desc">No units registered for this office.</string>
+    <string name="coord_vuelo_horario">Original: %1$s · Updated: %2$s (%3$s)</string>
+    <string name="coord_vuelo_motivo">Delay reason: %1$s</string>
+    <string name="coord_vuelo_actualizacion">Last updated: %1$s</string>
+    <string name="coord_vuelo_avisos">Email notices recorded: %1$d</string>
+    <string name="coord_sin_autor">No author</string>
+    <string name="coord_sin_nombre">Unnamed</string>
+    <string name="coord_sin_idiomas">No languages</string>
+    <string name="coord_idiomas">Languages: %1$s</string>
+    <string name="coord_servicios_count">%1$d services</string>
+    <string name="coord_sin_vehiculo_asignado">No vehicle assigned</string>
+    <string name="coord_flota">Fleet: %1$s</string>
+    <string name="coord_sin_patente">No plate</string>
+    <string name="coord_unidad">Unit</string>
+    <string name="coord_conductor_label">Driver: %1$s</string>
+    <string name="dashboard_abrir_coordinacion">Open Coordination Center</string>
 </resources>
