@@ -124,16 +124,17 @@ cd LinceOPS
 # Pruebas unitarias locales
 ./gradlew :app:testDebugUnitTest
 
+# Reporte de cobertura de lógica de negocio (JaCoCo)
+./gradlew :app:jacocoTestReport
+
 # Pruebas instrumentadas de interfaz (requiere dispositivo o emulador)
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
 ### Resumen de Resultados
-<!-- ACTUALIZAR MAÑANA con los valores reales obtenidos tras ejecutar los tests -->
-* **Pruebas Unitarias:** `[XX]` pruebas ejecutadas, `100%` aprobadas.
-* **Pruebas UI (Compose):** `[X]` flujos críticos validados en dispositivo/emulador.
-* **Cobertura de lógica de negocio:** `[XX%]` (evidencias en `docs/evidencias/Pruebas/`).
-
+* **Pruebas Unitarias:** `148` pruebas ejecutadas, `100%` aprobadas.
+* **Pruebas UI (Compose):** `3` suites de flujos críticos validados en dispositivo/emulador (`LoginUiTest`, `MainActivityUiTest`, `MarcajeUiTest`).
+* **Cobertura de lógica de negocio (JaCoCo):** `94%` en instrucciones (`9.959` de `10.505` cubiertas) y `80%` en ramas (`repository` 93%, `viewmodel` 95%, `model` 94%, `data.local` 95%, `mappers` 99%) — evidencias en `docs/evidencias/Pruebas/`.
 ---
 
 ## 8. Integrantes
