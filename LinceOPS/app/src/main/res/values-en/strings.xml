@@ -385,4 +385,37 @@
     <string name="marcaje_duracion_horas">%1$dh %2$d min</string>
     <string name="marcaje_duracion_minutos">%1$d min</string>
     <string name="mapa_atribucion_osm">© MapTiler · © OpenStreetMap contributors</string>
+
+    <!-- Operational Log Dialog (EFT) -->
+    <string name="bitacora_titulo_dialogo">New operational log</string>
+    <string name="bitacora_subtitulo_dialogo">Record operational updates for this service. Saved locally even offline.</string>
+    <string name="bitacora_categoria_label">CATEGORY</string>
+    <string name="bitacora_cat_ruta">Route</string>
+    <string name="bitacora_cat_aeropuerto">Airport</string>
+    <string name="bitacora_cat_pasajeros">Passengers</string>
+    <string name="bitacora_cat_incidente">Incident</string>
+    <string name="bitacora_estado_label">REPORT STATUS</string>
+    <string name="bitacora_estado_informativo">Informative</string>
+    <string name="bitacora_estado_seguimiento">In progress</string>
+    <string name="bitacora_estado_atencion">Needs attention</string>
+    <string name="bitacora_descripcion_label">Report description *</string>
+    <string name="bitacora_descripcion_placeholder">Describe what happened on route, at the airport, or with passengers...</string>
+    <string name="bitacora_descripcion_error">Please enter a description of at least 5 characters.</string>
+    <string name="bitacora_evidencia_label">Simulated evidence (optional)</string>
+    <string name="bitacora_evidencia_placeholder">e.g. pickup_photo_01.jpg or reference code</string>
+    <string name="bitacora_evidencia_generar">Simulate attachment</string>
+
+    <!-- Flight Management Dialog (EFT) -->
+    <string name="vuelo_titulo_dialogo">Flight management</string>
+    <string name="vuelo_subtitulo_dialogo">Update the estimated time or report a delay for the flight linked to this transfer.</string>
+    <string name="vuelo_codigo_badge">Flight %1$s</string>
+    <string name="vuelo_hora_original">ORIGINAL SCHEDULED TIME</string>
+    <string name="vuelo_hora_actualizada">UPDATED TIME</string>
+    <string name="vuelo_cambiar_hora">Change time</string>
+    <string name="vuelo_hora_modificada_hint">Time changed from original schedule (%1$s).</string>
+    <string name="vuelo_reportar_retraso">Report flight delay</string>
+    <string name="vuelo_reportar_retraso_desc">Enable this option to record traceability and alert Coordination.</string>
+    <string name="vuelo_motivo_label">Delay reason *</string>
+    <string name="vuelo_motivo_placeholder">e.g. Departure delay or terminal congestion</string>
+    <string name="vuelo_motivo_error">You must provide a reason to report a delay.</string>
 </resources>

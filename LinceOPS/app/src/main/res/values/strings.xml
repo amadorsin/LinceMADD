@@ -385,4 +385,35 @@
     <string name="marcaje_duracion_horas">%1$d h %2$d min</string>
     <string name="marcaje_duracion_minutos">%1$d min</string>
     <string name="mapa_atribucion_osm">© MapTiler · © OpenStreetMap contributors</string>
+
+    <string name="bitacora_titulo_dialogo">Nueva entrada de bitácora</string>
+    <string name="bitacora_subtitulo_dialogo">Registra novedades operativas del servicio. Se guarda localmente incluso sin conexión.</string>
+    <string name="bitacora_categoria_label">CATEGORÍA</string>
+    <string name="bitacora_cat_ruta">Ruta</string>
+    <string name="bitacora_cat_aeropuerto">Aeropuerto</string>
+    <string name="bitacora_cat_pasajeros">Pasajeros</string>
+    <string name="bitacora_cat_incidente">Incidente</string>
+    <string name="bitacora_estado_label">ESTADO DEL REPORTE</string>
+    <string name="bitacora_estado_informativo">Informativo</string>
+    <string name="bitacora_estado_seguimiento">En seguimiento</string>
+    <string name="bitacora_estado_atencion">Requiere atención</string>
+    <string name="bitacora_descripcion_label">Descripción del reporte *</string>
+    <string name="bitacora_descripcion_placeholder">Detalla lo ocurrido en ruta, aeropuerto o con los pasajeros...</string>
+    <string name="bitacora_descripcion_error">Ingresa una descripción de al menos 5 caracteres.</string>
+    <string name="bitacora_evidencia_label">Evidencia simulada (opcional)</string>
+    <string name="bitacora_evidencia_placeholder">Ej: foto_pickup_01.jpg o código de respaldo</string>
+    <string name="bitacora_evidencia_generar">Simular adjunto</string>
+
+    <string name="vuelo_titulo_dialogo">Gestión de vuelo</string>
+    <string name="vuelo_subtitulo_dialogo">Actualiza la hora estimada o reporta un retraso del vuelo asociado al traslado.</string>
+    <string name="vuelo_codigo_badge">Vuelo %1$s</string>
+    <string name="vuelo_hora_original">HORA PROGRAMADA ORIGINAL</string>
+    <string name="vuelo_hora_actualizada">HORA ACTUALIZADA</string>
+    <string name="vuelo_cambiar_hora">Cambiar hora</string>
+    <string name="vuelo_hora_modificada_hint">Hora modificada respecto al itinerario original (%1$s).</string>
+    <string name="vuelo_reportar_retraso">Reportar retraso de vuelo</string>
+    <string name="vuelo_reportar_retraso_desc">Activa esta opción para dejar trazabilidad y alertar a Coordinación.</string>
+    <string name="vuelo_motivo_label">Motivo del retraso *</string>
+    <string name="vuelo_motivo_placeholder">Ej: Demora en despegue o congestión en terminal</string>
+    <string name="vuelo_motivo_error">Debes indicar un motivo obligatorio para reportar el retraso.</string>
 </resources>
