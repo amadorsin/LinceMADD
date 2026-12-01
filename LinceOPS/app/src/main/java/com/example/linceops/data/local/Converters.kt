@@ -49,4 +49,24 @@ class Converters {
         val type = object : TypeToken<List<ParticipacionServicio>>() {}.type
         return gson.fromJson(value, type)
     }
+
+    @TypeConverter fun fromBitacoraList(value: List<RegistroBitacora>): String = gson.toJson(value)
+    @TypeConverter fun toBitacoraList(value: String?): List<RegistroBitacora> {
+        if (value.isNullOrBlank()) return emptyList()
+        val type = object : TypeToken<List<RegistroBitacora>>() {}.type
+        return gson.fromJson(value, type) ?: emptyList()
+    }
+
+    @TypeConverter fun fromInfoVuelo(value: InfoVuelo?): String? = value?.let { gson.toJson(it) }
+    @TypeConverter fun toInfoVuelo(value: String?): InfoVuelo? {
+        if (value.isNullOrBlank()) return null
+        return gson.fromJson(value, InfoVuelo::class.java)
+    }
+
+    @TypeConverter fun fromAvisoCorreoList(value: List<RegistroAvisoCorreo>): String = gson.toJson(value)
+    @TypeConverter fun toAvisoCorreoList(value: String?): List<RegistroAvisoCorreo> {
+        if (value.isNullOrBlank()) return emptyList()
+        val type = object : TypeToken<List<RegistroAvisoCorreo>>() {}.type
+        return gson.fromJson(value, type) ?: emptyList()
+    }
 }

@@ -35,7 +35,10 @@ data class Servicio(
     val participaciones: List<ParticipacionServicio> =
         listOfNotNull(conductorId, guiaId).distinct().map {
             ParticipacionServicio(usuarioId = it, estado = estado)
-        }
+        },
+    val bitacoras: List<RegistroBitacora> = emptyList(),
+    val infoVuelo: InfoVuelo? = null,
+    val avisosCorreo: List<RegistroAvisoCorreo> = emptyList()
 ) {
     fun estaAsignadoA(usuarioId: String): Boolean =
         participaciones.any { it.usuarioId == usuarioId }
