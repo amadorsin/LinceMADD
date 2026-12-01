@@ -2,6 +2,18 @@ package com.example.linceops.mappers
 
 import com.example.linceops.model.*
 import com.example.linceops.network.dto.ServicioDto
+import kotlin.math.abs
+
+private val NOMBRES_PASAJEROS_FICTICIOS = listOf(
+    "Lucas Morales",
+    "Emma Johansson",
+    "Sophie Laurent",
+    "Daniela Paredes",
+    "Oliver Bennett",
+    "Hannah Weber",
+    "Mateo Villalobos",
+    "Clara Dubois"
+)
 
 fun ServicioDto.aEntidadLocal(servicioExistente: Servicio?): Servicio {
     val srvId = this.id?.toString() ?: ""
@@ -30,23 +42,36 @@ fun ServicioDto.aEntidadLocal(servicioExistente: Servicio?): Servicio {
         else -> "Servicio ${this.codigo ?: srvId}"
     }
 
+    val totalPax = (this.pax?.total ?: 1).coerceAtLeast(1)
+    val idiomaEnum = CodigoIdioma.fromApi(this.idiomaRequerido?.codigo)
+    val pickupTexto = this.pickup ?: "Por definir"
+    val dropoffTexto = this.dropoff ?: ""
+    val horaTexto = this.horaPickup ?: ""
+
+    val pasajerosLocales = servicioExistente?.detallePasajeros
+        ?.takeIf { it.isNotEmpty() }
+        ?: generarPasajerosFicticios(srvId, totalPax, idiomaEnum)
+
+    val vueloLocal = servicioExistente?.infoVuelo
+        ?: generarInfoVueloSiAeropuerto(srvId, tituloServicio, pickupTexto, dropoffTexto, horaTexto)
+
     return Servicio(
         id = srvId,
         titulo = tituloServicio,
-        origenDestino = "${this.pickup ?: "Por definir"} -> ${this.dropoff ?: "Por definir"}",
+        origenDestino = "$pickupTexto -> ${this.dropoff ?: "Por definir"}",
         fecha = this.fecha ?: "",
-        hora = this.horaPickup ?: "",
-        pickup = this.pickup ?: "Por definir",
-        dropoff = this.dropoff ?: "",
+        hora = horaTexto,
+        pickup = pickupTexto,
+        dropoff = dropoffTexto,
         estado = estadoLocal,
-        pasajeros = this.pax?.total ?: 1,
+        pasajeros = totalPax,
         conductorId = driverId,
         guiaId = guideId,
         reservaId = this.reserva?.referencia ?: srvId,
         srv = CodigoSrv.fromApi(this.srv),
         tipo = TipoServicio.fromApi(this.tipo),
         estadoTourplan = estadoTourplanEnum,
-        idiomaRequerido = CodigoIdioma.fromApi(this.idiomaRequerido?.codigo),
+        idiomaRequerido = idiomaEnum,
         agencia = this.cliente?.nombre ?: "Sin Agencia",
         hotel = this.pickup ?: "Sin hotel",
         vehiculo = this.vehiculo?.patente ?: "Por informar",
@@ -54,11 +79,63 @@ fun ServicioDto.aEntidadLocal(servicioExistente: Servicio?): Servicio {
         capacidadVehiculo = this.vehiculo?.capacidad ?: 0,
         oficina = CodigoOficina.fromApi(this.oficina?.codigo),
         statusPL = statusPLEnum,
-        detallePasajeros = servicioExistente?.detallePasajeros ?: emptyList(),
+        detallePasajeros = pasajerosLocales,
         inclusiones = servicioExistente?.inclusiones ?: emptyList(),
         instrucciones = "",
         observaciones = this.notas ?: "",
-        participaciones = participacionesLocales
+        participaciones = participacionesLocales,
+        bitacoras = servicioExistente?.bitacoras ?: emptyList(),
+        infoVuelo = vueloLocal,
+        avisosCorreo = servicioExistente?.avisosCorreo ?: emptyList()
+    )
+}
+
+private fun generarPasajerosFicticios(
+    servicioId: String,
+    totalPax: Int,
+    idioma: CodigoIdioma?
+): List<Pasajero> {
+    val idiomaEtiqueta = idioma?.nombre ?: CodigoIdioma.ES.nombre
+    val semilla = abs(servicioId.hashCode())
+    val cantidad = totalPax.coerceIn(1, 6)
+    return List(cantidad) { indice ->
+        val nombre = NOMBRES_PASAJEROS_FICTICIOS[(semilla + indice) % NOMBRES_PASAJEROS_FICTICIOS.size]
+        Pasajero(
+            nombre = nombre,
+            idioma = idiomaEtiqueta
+        )
+    }
+}
+
+private fun generarInfoVueloSiAeropuerto(
+    servicioId: String,
+    titulo: String,
+    pickup: String,
+    dropoff: String,
+    hora: String
+): InfoVuelo? {
+    val texto = "$titulo $pickup $dropoff".lowercase()
+    val esAeropuerto = listOf(
+        "aeropuerto",
+        "airport",
+        "tepual",
+        "merino",
+        "ibáñez",
+        "ibanez",
+        "scl",
+        "pmc",
+        "puq"
+    ).any { texto.contains(it) }
+
+    if (!esAeropuerto) return null
+
+    val numero = 100 + (abs(servicioId.hashCode()) % 800)
+    val horaBase = hora.ifBlank { "09:00" }
+    return InfoVuelo(
+        codigoVuelo = "LA-$numero",
+        horaOriginal = horaBase,
+        horaActualizada = horaBase,
+        retrasado = false
     )
 }
 
