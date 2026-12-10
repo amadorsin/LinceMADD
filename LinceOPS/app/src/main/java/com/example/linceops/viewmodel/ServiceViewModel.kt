@@ -331,7 +331,8 @@ class ServiceViewModel(
         servicioId: String,
         categoria: String,
         descripcion: String,
-        evidenciaSimulada: String? = null
+        evidenciaSimulada: String? = null,
+        estado: String = "REGISTRADO"
     ) {
         ejecutarOperacionHistorial("Bitácora registrada localmente.") { usuario ->
             repository.registrarBitacora(
@@ -339,7 +340,8 @@ class ServiceViewModel(
                 usuario = usuario,
                 categoria = categoria,
                 descripcion = descripcion,
-                evidenciaSimulada = evidenciaSimulada
+                evidenciaSimulada = evidenciaSimulada,
+                estado = estado
             )
         }
     }

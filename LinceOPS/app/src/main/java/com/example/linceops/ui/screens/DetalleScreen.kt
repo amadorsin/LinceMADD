@@ -1,6 +1,7 @@
 package com.example.linceops.ui.screens
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.rounded.AccountBox
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.Edit
@@ -21,8 +23,13 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,9 +42,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.linceops.R
 import com.example.linceops.model.EstadoServicio
+import com.example.linceops.model.InfoVuelo
 import com.example.linceops.model.Marcaje
+import com.example.linceops.model.RegistroAvisoCorreo
+import com.example.linceops.model.RegistroBitacora
 import com.example.linceops.model.RolUsuario
 import com.example.linceops.model.Servicio
+import com.example.linceops.ui.components.BitacoraDialog
 import com.example.linceops.ui.components.LinceButton
 import com.example.linceops.ui.components.LinceButtonVariant
 import com.example.linceops.ui.components.LinceDivider
@@ -47,7 +58,9 @@ import com.example.linceops.ui.components.LinceStatusTone
 import com.example.linceops.ui.components.LinceSurfaceCard
 import com.example.linceops.ui.components.LinceSurfaceCardVariant
 import com.example.linceops.ui.components.LinceUserAvatar
+import com.example.linceops.ui.components.VueloDialog
 import com.example.linceops.ui.theme.*
+import com.example.linceops.utils.EmailAvisoHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,10 +75,29 @@ fun DetalleScreen(
     onReasignar: () -> Unit,
     onIrAMarcaje: () -> Unit,
     usuarioId: String? = null,
-    nombresPorId: Map<String, String> = emptyMap()
+    nombresPorId: Map<String, String> = emptyMap(),
+    onRegistrarBitacora: (
+        categoria: String,
+        descripcion: String,
+        estado: String,
+        evidenciaSimulada: String?
+    ) -> Unit = { _, _, _, _ -> },
+    onActualizarVuelo: (
+        horaActualizada: String,
+        retrasado: Boolean,
+        motivoRetraso: String?,
+        codigoVuelo: String?
+    ) -> Unit = { _, _, _, _ -> },
+    onRegistrarAvisoCorreo: (
+        destinatario: String,
+        asunto: String,
+        resumen: String
+    ) -> Unit = { _, _, _ -> }
 ) {
-
     val context = LocalContext.current
+    var mostrarDialogoBitacora by remember { mutableStateOf(false) }
+    var mostrarDialogoVuelo by remember { mutableStateOf(false) }
+
     val idReferencia = usuarioId ?: when (rolUsuario) {
         RolUsuario.CONDUCTOR -> servicio.conductorId
         RolUsuario.GUIA -> servicio.guiaId
@@ -80,13 +112,45 @@ fun DetalleScreen(
             ?.estado ?: servicio.estado
     }
 
-    val puedeMarcar = (rolUsuario == RolUsuario.CONDUCTOR || rolUsuario == RolUsuario.GUIA) &&
+    val puedeAgregarBitacora = rolUsuario == RolUsuario.CONDUCTOR || rolUsuario == RolUsuario.GUIA
+    val puedeMarcar = puedeAgregarBitacora &&
             (estadoActual == EstadoServicio.CONFIRMADO || estadoActual == EstadoServicio.EN_CURSO)
 
     val tieneAcciones =
         (rolUsuario == RolUsuario.ADMINISTRADOR && estadoActual == EstadoServicio.RECHAZADO) ||
                 puedeMarcar ||
                 (estadoActual == EstadoServicio.PENDIENTE && rolUsuario != RolUsuario.ADMINISTRADOR)
+
+    if (mostrarDialogoBitacora) {
+        BitacoraDialog(
+            onDismiss = { mostrarDialogoBitacora = false },
+            onConfirmar = { categoria, descripcion, estado, evidenciaSimulada ->
+                onRegistrarBitacora(categoria, descripcion, estado, evidenciaSimulada)
+                mostrarDialogoBitacora = false
+            }
+        )
+    }
+
+    val infoVueloActual = servicio.infoVuelo
+    if (mostrarDialogoVuelo && infoVueloActual != null) {
+        VueloDialog(
+            codigoVuelo = infoVueloActual.codigoVuelo,
+            horaOriginal = infoVueloActual.horaOriginal,
+            horaActualInicial = infoVueloActual.horaActualizada,
+            retrasadoInicial = infoVueloActual.retrasado,
+            motivoInicial = infoVueloActual.motivoRetraso.orEmpty(),
+            onDismiss = { mostrarDialogoVuelo = false },
+            onConfirmar = { horaActualizada, retrasado, motivoRetraso ->
+                onActualizarVuelo(
+                    horaActualizada,
+                    retrasado,
+                    motivoRetraso,
+                    infoVueloActual.codigoVuelo
+                )
+                mostrarDialogoVuelo = false
+            }
+        )
+    }
 
     Scaffold(
         containerColor = LinceTheme.colors.background,
@@ -183,6 +247,58 @@ fun DetalleScreen(
                             tone = LinceStatusTone.Info
                         )
                     }
+                }
+
+                // Tarjeta de Estado de Vuelo (servicios aeroportuarios)
+                if (infoVueloActual != null) {
+                    TarjetaEstadoVuelo(
+                        infoVuelo = infoVueloActual,
+                        onEditarVuelo = { mostrarDialogoVuelo = true },
+                        onPrepararCorreo = {
+                            val estadoTexto = if (infoVueloActual.retrasado) "Retrasado" else "En horario"
+                            val novedadHorario = if (infoVueloActual.retrasado) {
+                                val motivo = infoVueloActual.motivoRetraso?.takeIf { it.isNotBlank() }
+                                if (motivo != null) {
+                                    "Retraso · Nueva hora ${infoVueloActual.horaActualizada} ($motivo)"
+                                } else {
+                                    "Retraso · Nueva hora ${infoVueloActual.horaActualizada}"
+                                }
+                            } else if (infoVueloActual.horaActualizada != infoVueloActual.horaOriginal) {
+                                "Cambio de hora ${infoVueloActual.horaOriginal} -> ${infoVueloActual.horaActualizada}"
+                            } else {
+                                "En horario (${infoVueloActual.horaActualizada})"
+                            }
+                            val ultimaBitacora = servicio.bitacoras.lastOrNull()?.let {
+                                "[${it.categoria} · ${it.estado}] ${it.descripcion}"
+                            }.orEmpty()
+
+                            val datos = EmailAvisoHelper.crearDatosDesdeServicio(
+                                servicio = servicio,
+                                codigoVuelo = infoVueloActual.codigoVuelo,
+                                horaNuevaORetraso = novedadHorario,
+                                ultimoReporteBitacora = ultimaBitacora,
+                                estadoVuelo = estadoTexto
+                            )
+                            val asunto = EmailAvisoHelper.construirAsunto(datos)
+                            val resultado = EmailAvisoHelper.enviarAvisoOperativo(context, datos)
+
+                            if (resultado is EmailAvisoHelper.ResultadoEnvio.SinClienteCorreo) {
+                                Toast.makeText(context, resultado.mensaje, Toast.LENGTH_LONG).show()
+                            }
+
+                            val resumen = buildString {
+                                append("Vuelo ${infoVueloActual.codigoVuelo} · $novedadHorario")
+                                if (ultimaBitacora.isNotBlank()) {
+                                    append(" · Bitácora: $ultimaBitacora")
+                                }
+                            }
+                            onRegistrarAvisoCorreo(
+                                EmailAvisoHelper.DESTINATARIO_COORDINACION,
+                                asunto,
+                                resumen
+                            )
+                        }
+                    )
                 }
 
                 TarjetaFinal(
@@ -367,6 +483,14 @@ fun DetalleScreen(
                     }
                 }
 
+                // Tarjeta de Bitácora e Historial Operativo
+                TarjetaBitacoraHistorial(
+                    bitacoras = servicio.bitacoras,
+                    avisosCorreo = servicio.avisosCorreo,
+                    puedeAgregarBitacora = puedeAgregarBitacora,
+                    onAgregarBitacora = { mostrarDialogoBitacora = true }
+                )
+
                 TarjetaFinal(
                     icono = Icons.Rounded.CheckCircle,
                     titulo = stringResource(R.string.detalle_inclusiones)
@@ -467,6 +591,260 @@ fun DetalleScreen(
                     onReasignar = onReasignar,
                     onIrAMarcaje = onIrAMarcaje
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaEstadoVuelo(
+    infoVuelo: InfoVuelo,
+    onEditarVuelo: () -> Unit,
+    onPrepararCorreo: () -> Unit
+) {
+    val colors = LinceTheme.colors
+    TarjetaFinal(
+        icono = if (infoVuelo.retrasado) Icons.Rounded.Warning else Icons.Rounded.DateRange,
+        titulo = stringResource(R.string.detalle_vuelo_titulo)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LinceStatusBadge(
+                text = stringResource(R.string.vuelo_codigo_badge, infoVuelo.codigoVuelo),
+                tone = LinceStatusTone.Info
+            )
+            LinceStatusBadge(
+                text = if (infoVuelo.retrasado) {
+                    stringResource(R.string.detalle_vuelo_retrasado)
+                } else {
+                    stringResource(R.string.detalle_vuelo_en_horario)
+                },
+                tone = if (infoVuelo.retrasado) LinceStatusTone.Error else LinceStatusTone.Success
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FichaDato(
+                etiqueta = stringResource(R.string.detalle_vuelo_hora_original),
+                valor = infoVuelo.horaOriginal,
+                modifier = Modifier.weight(1f),
+                icono = Icons.Rounded.DateRange
+            )
+            FichaDato(
+                etiqueta = stringResource(R.string.detalle_vuelo_hora_actual),
+                valor = infoVuelo.horaActualizada,
+                modifier = Modifier.weight(1f),
+                icono = Icons.Rounded.PlayArrow
+            )
+        }
+
+        if (infoVuelo.retrasado) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = colors.warningContainer.copy(alpha = 0.75f),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.45f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Warning,
+                        contentDescription = null,
+                        tint = colors.warning,
+                        modifier = Modifier
+                            .padding(top = 1.dp)
+                            .size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.detalle_vuelo_alerta_retraso,
+                            infoVuelo.motivoRetraso?.takeIf { it.isNotBlank() }
+                                ?: stringResource(R.string.detalle_motivo_no_especificado)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.warning,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+
+        infoVuelo.actualizadoEnMillis?.let { millis ->
+            Text(
+                text = stringResource(R.string.detalle_vuelo_actualizado, formatearFechaHora(millis)),
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textSecondary
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = onEditarVuelo,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.greenPrimary.copy(alpha = 0.6f))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = null,
+                    tint = colors.greenPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.detalle_vuelo_editar),
+                    color = colors.greenPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            LinceButton(
+                text = stringResource(R.string.detalle_vuelo_preparar_correo),
+                onClick = onPrepararCorreo,
+                icon = Icons.AutoMirrored.Filled.Send,
+                variant = LinceButtonVariant.Primary,
+                fullWidth = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun TarjetaBitacoraHistorial(
+    bitacoras: List<RegistroBitacora>,
+    avisosCorreo: List<RegistroAvisoCorreo>,
+    puedeAgregarBitacora: Boolean,
+    onAgregarBitacora: () -> Unit
+) {
+    val colors = LinceTheme.colors
+    TarjetaFinal(
+        icono = Icons.Rounded.Edit,
+        titulo = stringResource(R.string.detalle_bitacora_titulo)
+    ) {
+        if (puedeAgregarBitacora) {
+            OutlinedButton(
+                onClick = onAgregarBitacora,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, colors.greenPrimary.copy(alpha = 0.6f))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Add,
+                    contentDescription = null,
+                    tint = colors.greenPrimary,
+                    modifier = Modifier.size(17.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.detalle_bitacora_agregar),
+                    color = colors.greenPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
+        if (bitacoras.isEmpty()) {
+            Text(
+                text = stringResource(R.string.detalle_bitacora_vacia),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary
+            )
+        } else {
+            val ordenadas = bitacoras.sortedByDescending { it.fechaHoraMillis }
+            ordenadas.forEachIndexed { index, entrada ->
+                if (index > 0) LinceDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = LinceSpacing.xSmall),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            LinceStatusBadge(
+                                text = entrada.categoria,
+                                tone = LinceStatusTone.Info
+                            )
+                            val tonoEstado = when {
+                                entrada.estado.contains("atenci", ignoreCase = true) -> LinceStatusTone.Error
+                                entrada.estado.contains("seguimiento", ignoreCase = true) -> LinceStatusTone.Info
+                                else -> LinceStatusTone.Success
+                            }
+                            LinceStatusBadge(
+                                text = entrada.estado,
+                                tone = tonoEstado
+                            )
+                        }
+                    }
+                    Text(
+                        text = "${entrada.autorNombre} · ${formatearFechaHora(entrada.fechaHoraMillis)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
+                    )
+                    Text(
+                        text = entrada.descripcion,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary
+                    )
+                    entrada.evidenciaSimulada?.takeIf { it.isNotBlank() }?.let { adjunto ->
+                        Text(
+                            text = stringResource(R.string.detalle_bitacora_evidencia, adjunto),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.greenDark,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+        }
+
+        if (avisosCorreo.isNotEmpty()) {
+            LinceDivider()
+            LinceSectionHeader(
+                title = stringResource(R.string.detalle_avisos_correo_titulo, avisosCorreo.size)
+            )
+            avisosCorreo.sortedByDescending { it.fechaHoraMillis }.forEachIndexed { index, aviso ->
+                if (index > 0) LinceDivider()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = LinceSpacing.xSmall),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Text(
+                        text = aviso.asunto,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "${stringResource(R.string.detalle_avisos_destinatario, aviso.destinatarioFicticio)} · ${formatearFechaHora(aviso.fechaHoraMillis)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary
+                    )
+                    Text(
+                        text = aviso.resumen,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                }
             }
         }
     }
@@ -823,6 +1201,7 @@ fun etiquetaParticipante(
     val nombre = resolverNombreTrabajador(usuarioId, nombresPorId) ?: usuarioId
     return "$rol \u00B7 $nombre"
 }
+
 fun formatearFechaHora(millis: Long): String =
     SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(millis))
 

@@ -1,0 +1,13 @@
+<component name="libraryTable">
+  <library name="Gradle: dev.chrisbanes.haze:haze-android:0.7.3@aar" external-system-id="GRADLE">
+    <CLASSES>
+      <root url="file://$USER_HOME$/.gradle/caches/8.13/transforms/6e11891273867d1a8e662bed55f516ad/transformed/haze-release/AndroidManifest.xml" />
+      <root url="file://$USER_HOME$/.gradle/caches/8.13/transforms/6e11891273867d1a8e662bed55f516ad/transformed/haze-release/res" />
+      <root url="jar://$USER_HOME$/.gradle/caches/8.13/transforms/6e11891273867d1a8e662bed55f516ad/transformed/haze-release/jars/classes.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES>
+      <root url="jar://$USER_HOME$/.gradle/caches/modules-2/files-2.1/dev.chrisbanes.haze/haze-android/0.7.3/64af170e22079f0e042d434d7c8c396e0a28f5b5/haze-android-sources.jar!/" />
+    </SOURCES>
+  </library>
+</component>

@@ -375,7 +375,13 @@ private fun DashboardManagerView(
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
-
+        LinceButton(
+            text = stringResource(R.string.dashboard_abrir_coordinacion),
+            onClick = { onAbrirCoordinacion(SeccionCoordinacion.HITOS) },
+            icon = Icons.AutoMirrored.Filled.List,
+            variant = LinceButtonVariant.Primary,
+            fullWidth = true
+        )
         uiState.resumenOperativo?.let { resumen ->
             val codigosBase = listOf("SCL", "PUX", "PUQ")
             val oficinasMostrar = if (resumen.porOficina.size == 3) {
@@ -522,7 +528,7 @@ private fun DashboardManagerView(
                         )
                     }
                     LinceButton(
-                        text = "Ver equipo y vehículos",
+                        text = stringResource(R.string.dashboard_ver_equipo_vehiculos),
                         onClick = { onAbrirCoordinacion(SeccionCoordinacion.EQUIPO) },
                         variant = LinceButtonVariant.Outline,
                         fullWidth = true
@@ -573,7 +579,7 @@ private fun DashboardManagerView(
 
                     hitos.forEachIndexed { index, hito ->
                         if (index > 0) LinceDivider()
-                        val autor = hito.usuario?.nombre?.takeIf { it.isNotBlank() } ?: "Sin autor"
+                        val autor = hito.usuario?.nombre?.takeIf { it.isNotBlank() } ?: stringResource(R.string.coord_sin_autor)
                         val fecha = formatearFechaIsoCorta(hito.timestampRegistro)
                         val tituloServicio = hito.servicioId?.let { titulosPorServicio[it] }
                         val detalleLinea = buildString {
@@ -612,7 +618,7 @@ private fun DashboardManagerView(
                         )
                     }
                     LinceButton(
-                        text = "Ver todos los hitos e incidencias",
+                        text = stringResource(R.string.dashboard_ver_hitos_incidencias),
                         onClick = { onAbrirCoordinacion(SeccionCoordinacion.HITOS) },
                         variant = LinceButtonVariant.Outline,
                         fullWidth = true
