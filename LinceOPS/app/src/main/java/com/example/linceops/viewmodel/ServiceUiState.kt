@@ -1,5 +1,6 @@
 package com.example.linceops.viewmodel
 
+import com.example.linceops.data.local.AvisoCambioEntity
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.Servicio
 import com.example.linceops.model.Usuario
@@ -9,6 +10,7 @@ import com.example.linceops.network.dto.HitoDto
 import com.example.linceops.network.dto.IncidenciaDto
 import com.example.linceops.network.dto.ResumenDto
 import com.example.linceops.network.dto.TransportistaDto
+import com.example.linceops.ui.screens.FiltroSupervision
 
 data class ServiceUiState(
     val usuarioLogueado: Usuario? = null,
@@ -29,6 +31,8 @@ data class ServiceUiState(
     val geocercas: List<GeocercaDto> = emptyList(),
     val hitosCoordinacion: List<HitoDto> = emptyList(),
     val incidenciasCoordinacion: List<IncidenciaDto> = emptyList(),
+    val filtroSupervision: FiltroSupervision = FiltroSupervision.TODOS,
+    val avisosSinLeer: List<AvisoCambioEntity> = emptyList(),
     val hitosPendientesSync: Int = 0,
     val sincronizandoOffline: Boolean = false,
     val errorSyncOffline: String? = null

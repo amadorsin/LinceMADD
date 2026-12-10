@@ -8,8 +8,8 @@ import androidx.room.TypeConverters
 import com.example.linceops.model.Servicio
 
 @Database(
-    entities = [Servicio::class, HitoPendienteEntity::class],
-    version = 5,
+    entities = [Servicio::class, HitoPendienteEntity::class, AvisoCambioEntity::class],
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -17,6 +17,7 @@ abstract class LinceOpsDatabase : RoomDatabase() {
 
     abstract fun servicioDao(): ServicioDao
     abstract fun hitoPendienteDao(): HitoPendienteDao
+    abstract fun avisoCambioDao(): AvisoCambioDao
 
     companion object {
         @Volatile

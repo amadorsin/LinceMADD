@@ -2,6 +2,7 @@ package com.example.linceops.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.linceops.data.local.AvisoCambioDao
 import com.example.linceops.data.local.EstadoSyncHito
 import com.example.linceops.data.local.HitoPendienteDao
 import com.example.linceops.data.local.ServicioDao
@@ -12,6 +13,7 @@ import com.example.linceops.model.TipoServicio
 import com.example.linceops.model.Usuario
 import com.example.linceops.network.BackendRetrofitClient
 import com.example.linceops.repository.ServiceRepository
+import com.example.linceops.ui.screens.FiltroSupervision
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,9 +26,14 @@ import java.util.UUID
 class ServiceViewModel(
     private val dao: ServicioDao,
     private val hitoPendienteDao: HitoPendienteDao? = null,
+    private val avisoCambioDao: AvisoCambioDao? = null,
     private val onProgramarSync: () -> Unit = {},
     private val onGuardarToken: (String?) -> Unit = {},
-    private val repository: ServiceRepository = ServiceRepository(dao, hitoPendienteDao)
+    private val repository: ServiceRepository = ServiceRepository(
+        dao = dao,
+        hitoPendienteDao = hitoPendienteDao,
+        avisoCambioDao = avisoCambioDao
+    )
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ServiceUiState())
@@ -55,6 +62,11 @@ class ServiceViewModel(
                 if (huboRollbackOSync && _uiState.value.usuarioLogueado != null) {
                     cargarServicios()
                 }
+            }
+        }
+        viewModelScope.launch {
+            repository.observarAvisosSinLeer().collect { avisos ->
+                _uiState.value = _uiState.value.copy(avisosSinLeer = avisos)
             }
         }
     }
@@ -284,6 +296,16 @@ class ServiceViewModel(
                 _uiState.value = _uiState.value.copy(incidenciasCoordinacion = incidencias)
             }
         }
+    }
+
+    fun marcarAvisoLeido(id: Long) {
+        viewModelScope.launch {
+            repository.marcarAvisoLeido(id)
+        }
+    }
+
+    fun filtrarSupervision(filtro: FiltroSupervision) {
+        _uiState.value = _uiState.value.copy(filtroSupervision = filtro)
     }
 
     fun cambiarEstadoServicio(
