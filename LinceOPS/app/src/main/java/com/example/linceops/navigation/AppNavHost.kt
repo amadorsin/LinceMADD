@@ -37,6 +37,9 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.statusBarsPadding
+import com.example.linceops.ui.components.TutorialOverlay
+import com.example.linceops.utils.LanguagePreferences
+import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavHost(
@@ -64,6 +67,10 @@ fun AppNavHost(
 
     val uiState by serviceViewModel.uiState.collectAsState()
     val rolActual = uiState.usuarioLogueado?.rol ?: RolUsuario.CONDUCTOR
+    val scope = rememberCoroutineScope()
+    val tutorialVistoFlow = remember { LanguagePreferences.observarTutorialVisto(context) }
+    val tutorialVisto by tutorialVistoFlow.collectAsState(initial = true)
+    var forzarTutorialManual by rememberSaveable { mutableStateOf(false) }
 
     var avisoTexto by remember { mutableStateOf("") }
     var avisoError by remember { mutableStateOf(false) }
@@ -246,6 +253,7 @@ fun AppNavHost(
                             diasBloqueadosRemotos = uiState.diasBloqueados,
                             onBloquearFecha = { fecha -> serviceViewModel.bloquearFecha(fecha) },
                             onDesbloquearFecha = { fecha -> serviceViewModel.desbloquearFecha(fecha) },
+                            onRepetirTutorial = { forzarTutorialManual = true },
                             onScrollBarra = { barraVisible = it },
                             onCerrarSesion = {
                                 servicioEnfocadoId = null
@@ -466,7 +474,6 @@ fun AppNavHost(
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
-
         AnimatedVisibility(
             visible = avisoVisible,
             enter = fadeIn() + slideInVertically(initialOffsetY = { -it / 2 }),
@@ -477,6 +484,25 @@ fun AppNavHost(
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
             NotificacionFlotante(texto = avisoTexto, esError = avisoError)
+        }
+
+        val usuarioTutorial = uiState.usuarioLogueado
+        if (usuarioTutorial != null && rutaBase != Destino.Login.ruta && (!tutorialVisto || forzarTutorialManual)) {
+            TutorialOverlay(
+                rolUsuario = usuarioTutorial.rol,
+                onCompletar = {
+                    forzarTutorialManual = false
+                    scope.launch {
+                        LanguagePreferences.guardarTutorialVisto(context, true)
+                    }
+                },
+                onOmitir = {
+                    forzarTutorialManual = false
+                    scope.launch {
+                        LanguagePreferences.guardarTutorialVisto(context, true)
+                    }
+                }
+            )
         }
     }
 }

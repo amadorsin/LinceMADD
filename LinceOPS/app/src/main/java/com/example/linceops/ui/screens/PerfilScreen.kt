@@ -84,11 +84,12 @@ fun PerfilScreen(
     servicios: List<Servicio> = emptyList(),
     diasBloqueadosRemotos: List<String> = emptyList(),
     isLoading: Boolean = false,
-    onBloquearFecha: ((String) -> Unit)? = null,
-    onDesbloquearFecha: ((String) -> Unit)? = null,
-    onCerrarSesion: () -> Unit = {},
-    onScrollBarra: (Boolean) -> Unit = {}
-){
+    onBloquearFecha: (String) -> Unit = {},
+    onDesbloquearFecha: (String) -> Unit = {},
+    onRepetirTutorial: () -> Unit = {},
+    onScrollBarra: (Boolean) -> Unit = {},
+    onCerrarSesion: () -> Unit)
+{
     if (isLoading && usuario == null) {
         PerfilSkeleton(modifier = modifier)
         return
@@ -339,6 +340,7 @@ fun PerfilScreen(
                         )
                     }
                 )
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -363,6 +365,14 @@ fun PerfilScreen(
                 }
             }
         }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        LinceButton(
+            text = stringResource(R.string.perfil_ver_tutorial),
+            onClick = onRepetirTutorial,
+            variant = LinceButtonVariant.Outline,
+            fullWidth = true
+        )
 
         if (usuario != null && usuario.rol != RolUsuario.ADMINISTRADOR) {
 
@@ -1174,6 +1184,10 @@ private fun diasDeAnticipacion(fecha: String): Long? {
 @Composable
 fun PerfilScreenPreview() {
     LinceOPSTheme {
-        PerfilScreen()
+        PerfilScreen(
+            usuario = null,
+            servicios = emptyList(),
+            onCerrarSesion = {}
+        )
     }
 }

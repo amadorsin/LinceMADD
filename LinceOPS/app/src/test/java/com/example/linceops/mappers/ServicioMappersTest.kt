@@ -25,8 +25,10 @@ import com.example.linceops.network.dto.ServicioDto
 import com.example.linceops.network.dto.VehiculoDto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.example.linceops.model.agruparPorReserva
 
 class ServicioMappersTest {
 
@@ -287,4 +289,70 @@ class ServicioMappersTest {
         assertEquals(vuelo, actualizado.infoVuelo)
         assertEquals(avisos, actualizado.avisosCorreo)
     }
+    @Test
+    fun agruparPorReserva_agrupaServiciosConMismaReservaYOrdenaPorHora() {
+        val s1 = Servicio(
+            id = "101",
+            reservaId = "RES-500",
+            titulo = "Transfer Out",
+            origenDestino = "Hotel -> Aeropuerto",
+            fecha = "2026-12-15",
+            hora = "14:00",
+            pickup = "Hotel",
+            estado = EstadoServicio.CONFIRMADO,
+            pasajeros = 2
+        )
+        val s2 = Servicio(
+            id = "102",
+            reservaId = "RES-500",
+            titulo = "Transfer In",
+            origenDestino = "Aeropuerto -> Hotel",
+            fecha = "2026-12-15",
+            hora = "09:30",
+            pickup = "Aeropuerto",
+            estado = EstadoServicio.CONFIRMADO,
+            pasajeros = 2
+        )
+        val s3 = Servicio(
+            id = "103",
+            reservaId = "RES-999",
+            titulo = "City Tour",
+            origenDestino = "Hotel -> Centro",
+            fecha = "2026-12-15",
+            hora = "11:00",
+            pickup = "Hotel",
+            estado = EstadoServicio.PENDIENTE,
+            pasajeros = 4
+        )
+
+        val grupos = listOf(s1, s2, s3).agruparPorReserva()
+
+        assertEquals(2, grupos.size)
+        val grupo500 = grupos.first { it.reservaId == "RES-500" }
+        assertEquals(2, grupo500.servicios.size)
+        assertEquals("102", grupo500.servicios.first().id)
+        assertEquals("101", grupo500.servicios.last().id)
+    }
+
+    @Test
+    fun agruparPorReserva_servicioSinCodigoUsaFallbackIndividual() {
+        val sinReserva = Servicio(
+            id = "201",
+            reservaId = "",
+            titulo = "Excursión",
+            origenDestino = "Hotel -> Parque",
+            fecha = "2026-12-16",
+            hora = "08:00",
+            pickup = "Hotel",
+            estado = EstadoServicio.CONFIRMADO,
+            pasajeros = 1
+        )
+
+        val grupos = listOf(sinReserva).agruparPorReserva()
+
+        assertEquals(1, grupos.size)
+        assertEquals(1, grupos.first().servicios.size)
+        assertEquals("201", grupos.first().servicios.first().id)
+    }
 }
+

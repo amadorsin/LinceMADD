@@ -67,3 +67,21 @@ data class Marcaje(
     val latitud: Double,
     val longitud: Double
 )
+data class ReservaAgrupada(
+    val reservaId: String,
+    val servicios: List<Servicio>
+) {
+    val esMultiple: Boolean get() = servicios.size > 1
+    val fechaPrincipal: String get() = servicios.firstOrNull()?.fecha.orEmpty()
+    val horaInicio: String get() = servicios.firstOrNull()?.hora.orEmpty()
+    val pasajerosMax: Int get() = servicios.maxOfOrNull { it.pasajeros } ?: 0
+}
+
+fun List<Servicio>.agruparPorReserva(): List<ReservaAgrupada> =
+    groupBy { it.reservaId.trim().ifEmpty { it.id } }
+        .map { (clave, lista) ->
+            ReservaAgrupada(
+                reservaId = clave,
+                servicios = lista.sortedWith(compareBy({ it.fecha }, { it.hora }, { it.id }))
+            )
+        }

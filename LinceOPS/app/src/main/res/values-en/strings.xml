@@ -478,4 +478,37 @@
     <string name="coord_unidad">Unit</string>
     <string name="coord_conductor_label">Driver: %1$s</string>
     <string name="dashboard_abrir_coordinacion">Open Coordination Center</string>
+    <string name="perfil_ver_tutorial">View usage tutorial</string>
+    <string name="tutorial_paso_contador">Step %1$d of %2$d</string>
+    <string name="tutorial_omitir">Skip</string>
+    <string name="tutorial_anterior">Back</string>
+    <string name="tutorial_siguiente">Next</string>
+    <string name="tutorial_finalizar">Finish</string>
+
+    <string name="tutorial_conductor_1_titulo">Review your assigned services</string>
+    <string name="tutorial_conductor_1_desc">Check Home and Services for pending or confirmed transfers and pickup times.</string>
+    <string name="tutorial_conductor_2_titulo">Record Check-In and Check-Out</string>
+    <string name="tutorial_conductor_2_desc">Open GPS check-in at the pickup point to start and finish each service.</string>
+    <string name="tutorial_conductor_3_titulo">Update flights and logbook</string>
+    <string name="tutorial_conductor_3_desc">Report route notes or flight schedule changes directly inside the service detail.</string>
+    <string name="tutorial_conductor_4_titulo">Manage your days off</string>
+    <string name="tutorial_conductor_4_desc">Block upcoming dates in advance from your Profile to coordinate availability.</string>
+
+    <string name="tutorial_guia_1_titulo">Check your tour schedule</string>
+    <string name="tutorial_guia_1_desc">View your assigned excursions, passengers, and required languages in Home and Services.</string>
+    <string name="tutorial_guia_2_titulo">Confirm and track each stage</string>
+    <string name="tutorial_guia_2_desc">Accept assignments and record live Check-In and Check-Out during operations.</string>
+    <string name="tutorial_guia_3_titulo">Keep the operational logbook</string>
+    <string name="tutorial_guia_3_desc">Document passenger notes, route updates, or flight delays from the service detail.</string>
+    <string name="tutorial_guia_4_titulo">Manage your profile and blocks</string>
+    <string name="tutorial_guia_4_desc">Configure language, dark mode, and unavailable dates from the Profile tab.</string>
+
+    <string name="tutorial_admin_1_titulo">Oversee daily operations</string>
+    <string name="tutorial_admin_1_desc">Monitor KPIs, visible services, passengers by office, and real-time traceability.</string>
+    <string name="tutorial_admin_2_titulo">Create and assign local services</string>
+    <string name="tutorial_admin_2_desc">Create new transfers or excursions by assigning driver, guide, vehicle, and schedule.</string>
+    <string name="tutorial_admin_3_titulo">Review milestones and incidents</string>
+    <string name="tutorial_admin_3_desc">Open Coordination to audit GPS check-ins, active crew, and field reports.</string>
+    <string name="tutorial_admin_4_titulo">Customize your workspace</string>
+    <string name="tutorial_admin_4_desc">Switch language, theme, or reopen this walkthrough anytime from Profile.</string>
 </resources>

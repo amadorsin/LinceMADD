@@ -474,4 +474,37 @@
     <string name="coord_sin_patente">Sin patente</string>
     <string name="coord_unidad">Unidad</string>
     <string name="coord_conductor_label">Conductor: %1$s</string>
+    <string name="perfil_ver_tutorial">Ver tutorial de uso</string>
+    <string name="tutorial_paso_contador">Paso %1$d de %2$d</string>
+    <string name="tutorial_omitir">Omitir</string>
+    <string name="tutorial_anterior">Anterior</string>
+    <string name="tutorial_siguiente">Siguiente</string>
+    <string name="tutorial_finalizar">Finalizar</string>
+
+    <string name="tutorial_conductor_1_titulo">Revisa tus servicios asignados</string>
+    <string name="tutorial_conductor_1_desc">Consulta en Inicio y Servicios los traslados pendientes, confirmados y su horario de recogida.</string>
+    <string name="tutorial_conductor_2_titulo">Registra Check-In y Check-Out</string>
+    <string name="tutorial_conductor_2_desc">Ingresa al marcaje GPS en el punto de recogida para iniciar y finalizar cada servicio.</string>
+    <string name="tutorial_conductor_3_titulo">Actualiza vuelos y bitácora</string>
+    <string name="tutorial_conductor_3_desc">Reporta novedades de ruta o cambios de horario de vuelo directamente en el detalle del servicio.</string>
+    <string name="tutorial_conductor_4_titulo">Gestiona tus días libres</string>
+    <string name="tutorial_conductor_4_desc">Desde tu Perfil puedes bloquear fechas futuras con anticipación para coordinar tu disponibilidad.</string>
+
+    <string name="tutorial_guia_1_titulo">Consulta tu agenda de tours</string>
+    <string name="tutorial_guia_1_desc">Visualiza en Inicio y Servicios tus excursiones asignadas, pasajeros e idiomas requeridos.</string>
+    <string name="tutorial_guia_2_titulo">Confirma y marca cada etapa</string>
+    <string name="tutorial_guia_2_desc">Acepta tus asignaciones y registra Check-In y Check-Out en tiempo real durante la operación.</string>
+    <string name="tutorial_guia_3_titulo">Lleva la bitácora operativa</string>
+    <string name="tutorial_guia_3_desc">Documenta incidencias de pasajeros, ruta o retrasos de vuelo desde el detalle del servicio.</string>
+    <string name="tutorial_guia_4_titulo">Administra tu perfil y bloqueos</string>
+    <string name="tutorial_guia_4_desc">Configura idioma, modo oscuro y fechas no disponibles desde la pestaña Perfil.</string>
+
+    <string name="tutorial_admin_1_titulo">Supervisa la operación diaria</string>
+    <string name="tutorial_admin_1_desc">Monitorea KPIs, servicios visibles, pasajeros por oficina y trazabilidad en tiempo real.</string>
+    <string name="tutorial_admin_2_titulo">Crea y asigna servicios locales</string>
+    <string name="tutorial_admin_2_desc">Genera nuevos traslados o excursiones asignando conductor, guía, vehículo y horarios.</string>
+    <string name="tutorial_admin_3_titulo">Revisa hitos e incidencias</string>
+    <string name="tutorial_admin_3_desc">Abre Coordinación para auditar marcajes GPS, equipo activo y reportes en terreno.</string>
+    <string name="tutorial_admin_4_titulo">Personaliza tu entorno</string>
+    <string name="tutorial_admin_4_desc">Cambia idioma, tema visual o vuelve a abrir esta guía cuando lo necesites en Perfil.</string>
 </resources>

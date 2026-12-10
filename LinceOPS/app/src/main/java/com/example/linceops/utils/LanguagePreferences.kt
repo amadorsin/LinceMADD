@@ -58,4 +58,17 @@ object LanguagePreferences {
             }.first()
         }
     }
+    private val CLAVE_TUTORIAL_VISTO = booleanPreferencesKey("tutorial_visto")
+
+    fun observarTutorialVisto(context: Context): Flow<Boolean> {
+        return context.applicationContext.dataStore.data.map { preferencias ->
+            preferencias[CLAVE_TUTORIAL_VISTO] ?: false
+        }
+    }
+
+    suspend fun guardarTutorialVisto(context: Context, visto: Boolean) {
+        context.applicationContext.dataStore.edit { preferencias ->
+            preferencias[CLAVE_TUTORIAL_VISTO] = visto
+        }
+    }
 }
