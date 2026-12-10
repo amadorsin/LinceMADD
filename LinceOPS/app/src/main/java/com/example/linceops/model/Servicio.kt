@@ -51,7 +51,8 @@ data class Servicio(
 data class Pasajero(
     val nombre: String,
     val idioma: String,
-    val requerimientos: String = "Sin requerimientos especiales"
+    val requerimientos: String = "Sin requerimientos especiales",
+    val esDemo: Boolean = true
 )
 
 data class ParticipacionServicio(

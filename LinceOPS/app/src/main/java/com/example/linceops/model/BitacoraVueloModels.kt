@@ -19,7 +19,9 @@ data class InfoVuelo(
     val horaActualizada: String = horaOriginal,
     val retrasado: Boolean = false,
     val motivoRetraso: String? = null,
-    val actualizadoEnMillis: Long? = null
+    val actualizadoEnMillis: Long? = null,
+    /** true si el vuelo lo generó la app como demostración (código ficticio). */
+    val esDemo: Boolean = true
 )
 
 data class RegistroAvisoCorreo(

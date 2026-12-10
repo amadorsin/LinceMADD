@@ -102,7 +102,8 @@ private fun generarPasajerosFicticios(
         val nombre = NOMBRES_PASAJEROS_FICTICIOS[(semilla + indice) % NOMBRES_PASAJEROS_FICTICIOS.size]
         Pasajero(
             nombre = nombre,
-            idioma = idiomaEtiqueta
+            idioma = idiomaEtiqueta,
+            esDemo = true
         )
     }
 }
@@ -135,7 +136,8 @@ private fun generarInfoVueloSiAeropuerto(
         codigoVuelo = "LA-$numero",
         horaOriginal = horaBase,
         horaActualizada = horaBase,
-        retrasado = false
+        retrasado = false,
+        esDemo = true
     )
 }
 

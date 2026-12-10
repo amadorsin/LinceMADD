@@ -474,7 +474,6 @@
     <string name="coord_sin_patente">Sin patente</string>
     <string name="coord_unidad">Unidad</string>
     <string name="coord_conductor_label">Conductor: %1$s</string>
-
     <!-- Coordinacion y Avisos (David) -->
     <string name="coord_tab_supervision">Supervisión</string>
     <string name="coord_filtro_todos">Todos</string>
@@ -495,4 +494,8 @@
     <string name="aviso_campo_pasajeros">Pasajeros</string>
     <string name="aviso_reasignado">Servicio reasignado a la flota</string>
     <string name="aviso_entendido">Entendido</string>
+    <string name="detalle_nomina_demo">Nómina de demostración</string>
+    <string name="detalle_nomina_demo_explicacion">Southbound solo informa la cantidad de pasajeros. Estos nombres son ficticios.</string>
+    <string name="detalle_vuelo_demo">Vuelo de demostración</string>
+    <string name="detalle_vuelo_demo_explicacion">Código y horario generados por la app como ejemplo, no informados por la aerolínea.</string>
 </resources>

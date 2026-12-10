@@ -418,7 +418,10 @@ class ServiceRepository(
             horaActualizada = horaLimpia,
             retrasado = retrasado,
             motivoRetraso = if (retrasado) motivoLimpio else null,
-            actualizadoEnMillis = ahora()
+            actualizadoEnMillis = ahora(),
+            // Sigue siendo demo solo si se conserva el código ficticio generado;
+            // un código ingresado por el operador se considera real.
+            esDemo = vueloAnterior?.esDemo == true && codigoLimpio == vueloAnterior.codigoVuelo
         )
         val resultado = guardarHistorialLocal(servicio.copy(infoVuelo = infoActualizada))
         if (resultado.isSuccess) {

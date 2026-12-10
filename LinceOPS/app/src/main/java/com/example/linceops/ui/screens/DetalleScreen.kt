@@ -427,6 +427,12 @@ fun DetalleScreen(
                             )
                         }
                     )
+                    if (servicio.detallePasajeros.any { it.esDemo }) {
+                        RotuloDemostracion(
+                            titulo = stringResource(R.string.detalle_nomina_demo),
+                            explicacion = stringResource(R.string.detalle_nomina_demo_explicacion)
+                        )
+                    }
 
                     if (servicio.detallePasajeros.isEmpty()) {
                         Text(
@@ -595,6 +601,22 @@ fun DetalleScreen(
         }
     }
 }
+/** Rótulo visible para datos generados por la app (no vienen de Southbound). */
+@Composable
+private fun RotuloDemostracion(titulo: String, explicacion: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)) {
+        LinceStatusBadge(
+            text = titulo,
+            tone = LinceStatusTone.Warning,
+            icon = Icons.Rounded.Info
+        )
+        Text(
+            text = explicacion,
+            style = MaterialTheme.typography.bodySmall,
+            color = LinceTheme.colors.textSecondary
+        )
+    }
+}
 
 @Composable
 private fun TarjetaEstadoVuelo(
@@ -607,6 +629,13 @@ private fun TarjetaEstadoVuelo(
         icono = if (infoVuelo.retrasado) Icons.Rounded.Warning else Icons.Rounded.DateRange,
         titulo = stringResource(R.string.detalle_vuelo_titulo)
     ) {
+        if (infoVuelo.esDemo) {
+            RotuloDemostracion(
+                titulo = stringResource(R.string.detalle_vuelo_demo),
+                explicacion = stringResource(R.string.detalle_vuelo_demo_explicacion)
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

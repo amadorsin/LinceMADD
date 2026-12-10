@@ -27,6 +27,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 
 class ServicioMappersTest {
 
@@ -286,5 +288,51 @@ class ServicioMappersTest {
         assertEquals(bitacoras, actualizado.bitacoras)
         assertEquals(vuelo, actualizado.infoVuelo)
         assertEquals(avisos, actualizado.avisosCorreo)
+    }
+
+    @Test
+    fun pasajerosGenerados_quedanMarcadosComoDemo() {
+        val entidad = dto(id = 55).copy(pax = PaxDto(total = 3)).aEntidadLocal(null)
+
+        assertEquals(3, entidad.detallePasajeros.size)
+        assertTrue(entidad.detallePasajeros.all { it.esDemo })
+    }
+
+    @Test
+    fun vueloGeneradoEnServicioDeAeropuerto_quedaMarcadoComoDemo() {
+        val entidad = dto(id = 56, descripcion = "Traslado Aeropuerto").aEntidadLocal(null)
+
+        val vuelo = entidad.infoVuelo
+        assertNotNull(vuelo)
+        assertTrue(vuelo!!.esDemo)
+    }
+
+    @Test
+    fun servicioSinAeropuerto_noGeneraVueloDemo() {
+        val entidad = dto(id = 57, descripcion = "City Tour Frutillar").aEntidadLocal(null)
+        assertNull(entidad.infoVuelo)
+    }
+
+    @Test
+    fun servicioExistente_conservaMarcaDemoDeDatosLocales() {
+        val pasajeroReal = Pasajero("Ana Pérez", "ES", esDemo = false)
+        val vueloReal = InfoVuelo("LA-800", "09:00", esDemo = false)
+        val existente = Servicio(
+            id = "1",
+            titulo = "Servicio local",
+            origenDestino = "Hotel -> Aeropuerto",
+            fecha = "2026-11-20",
+            hora = "09:00",
+            pickup = "Hotel",
+            estado = EstadoServicio.CONFIRMADO,
+            pasajeros = 1,
+            detallePasajeros = listOf(pasajeroReal),
+            infoVuelo = vueloReal
+        )
+
+        val actualizado = dto(descripcion = "Traslado Aeropuerto").aEntidadLocal(existente)
+
+        assertFalse(actualizado.detallePasajeros.single().esDemo)
+        assertFalse(actualizado.infoVuelo!!.esDemo)
     }
 }
