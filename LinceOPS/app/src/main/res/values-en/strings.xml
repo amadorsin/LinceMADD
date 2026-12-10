@@ -478,4 +478,25 @@
     <string name="coord_unidad">Unit</string>
     <string name="coord_conductor_label">Driver: %1$s</string>
     <string name="dashboard_abrir_coordinacion">Open Coordination Center</string>
+
+    <!-- Coordinacion y Avisos (David) -->
+    <string name="coord_tab_supervision">Supervision</string>
+    <string name="coord_filtro_todos">All</string>
+    <string name="coord_filtro_count">%1$s (%2$d)</string>
+    <string name="coord_vacio_supervision_titulo">No operational activity</string>
+    <string name="coord_vacio_supervision_desc">Service milestones and incidents will appear here.</string>
+    <string name="coord_srv_id">Service #%1$s</string>
+    <string name="coord_gps">GPS: %1$s</string>
+    <string name="coord_unidad_capacidad">%1$s · %2$d pax</string>
+    <string name="aviso_cambio_titulo">Service updated</string>
+    <string name="aviso_servicio_modificado">Updated</string>
+    <string name="aviso_campo_fecha">Date</string>
+    <string name="aviso_campo_hora">Time</string>
+    <string name="aviso_campo_pickup">Pickup</string>
+    <string name="aviso_campo_dropoff">Dropoff</string>
+    <string name="aviso_campo_conductor">Driver</string>
+    <string name="aviso_campo_guia">Guide</string>
+    <string name="aviso_campo_pasajeros">Passengers</string>
+    <string name="aviso_reasignado">Service reassigned to the fleet</string>
+    <string name="aviso_entendido">Got it</string>
 </resources>
