@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.linceops.R
+import com.example.linceops.model.CodigoIdioma
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.InfoVuelo
 import com.example.linceops.model.Marcaje
@@ -48,6 +49,8 @@ import com.example.linceops.model.RegistroAvisoCorreo
 import com.example.linceops.model.RegistroBitacora
 import com.example.linceops.model.RolUsuario
 import com.example.linceops.model.Servicio
+import com.example.linceops.model.rutaLegible
+import com.example.linceops.model.valorInformado
 import com.example.linceops.ui.components.BitacoraDialog
 import com.example.linceops.ui.components.LinceButton
 import com.example.linceops.ui.components.LinceButtonVariant
@@ -324,7 +327,10 @@ fun DetalleScreen(
                     }
 
                     ParadasRuta(
-                        origenDestino = servicio.origenDestino,
+                        origenDestino = rutaLegible(
+                            servicio.origenDestino,
+                            stringResource(R.string.detalle_por_definir)
+                        ),
                         hora = servicio.hora
                     )
 
@@ -334,7 +340,7 @@ fun DetalleScreen(
                     ) {
                         FichaDato(
                             etiqueta = stringResource(R.string.detalle_punto_recogida_full),
-                            valor = servicio.pickup.ifBlank { stringResource(R.string.detalle_por_definir) },
+                            valor = servicio.pickup.valorInformado() ?: stringResource(R.string.detalle_por_definir),
                             modifier = Modifier.weight(1f),
                             icono = Icons.Rounded.Place
                         )
@@ -348,7 +354,7 @@ fun DetalleScreen(
 
                     FichaDato(
                         etiqueta = stringResource(R.string.detalle_hotel_referencia),
-                        valor = servicio.hotel.ifBlank { stringResource(R.string.detalle_sin_hotel) },
+                        valor = servicio.hotel.valorInformado() ?: stringResource(R.string.detalle_sin_hotel),
                         modifier = Modifier.fillMaxWidth(),
                         icono = Icons.Rounded.Home
                     )
@@ -361,10 +367,12 @@ fun DetalleScreen(
                     val tipoVeh = servicio.tipoVehiculo?.let {
                         "${nombreTipoVehiculo(context, it)} \u00B7 "
                     } ?: ""
+                    val vehiculo = servicio.vehiculo.valorInformado()
+                        ?: stringResource(R.string.dato_por_informar)
                     val textoVehiculo = if (servicio.capacidadVehiculo > 0) {
-                        "$tipoVeh${servicio.vehiculo} ${stringResource(R.string.detalle_capacidad_pax, servicio.capacidadVehiculo)}"
+                        "$tipoVeh$vehiculo ${stringResource(R.string.detalle_capacidad_pax, servicio.capacidadVehiculo)}"
                     } else {
-                        "$tipoVeh${servicio.vehiculo}"
+                        "$tipoVeh$vehiculo"
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -397,7 +405,7 @@ fun DetalleScreen(
                         )
                         FichaDato(
                             etiqueta = stringResource(R.string.detalle_agencia),
-                            valor = servicio.agencia.takeIf { it.isNotBlank() && it != "Agencia de prueba" }
+                            valor = servicio.agencia.valorInformado()?.takeIf { it != "Agencia de prueba" }
                                 ?: stringResource(R.string.detalle_no_especificada),
                             modifier = Modifier.weight(1f),
                             icono = Icons.Rounded.AccountBox
@@ -469,16 +477,18 @@ fun DetalleScreen(
                                         color = LinceTheme.colors.textPrimary,
                                         fontWeight = FontWeight.SemiBold
                                     )
+                                    // Se guarda el código ("EN"); datos antiguos traen "Inglés".
+                                    val idiomaPasajero = CodigoIdioma.desdeGuardado(pasajero.idioma)
                                     LinceStatusBadge(
-                                        text = pasajero.idioma,
+                                        text = idiomaPasajero?.let { nombreIdioma(context, it) }
+                                            ?: pasajero.idioma,
                                         tone = LinceStatusTone.Info
                                     )
-                                    val tieneRequerimientoReal = pasajero.requerimientos.isNotBlank() &&
-                                            !pasajero.requerimientos.equals("Sin requerimientos especiales", ignoreCase = true)
+                                    val requerimientoReal = pasajero.requerimientos.valorInformado()
 
-                                    if (tieneRequerimientoReal) {
+                                    if (requerimientoReal != null) {
                                         Text(
-                                            text = pasajero.requerimientos,
+                                            text = requerimientoReal,
                                             style = MaterialTheme.typography.bodySmall,
                                             color = LinceTheme.colors.textSecondary
                                         )

@@ -69,13 +69,13 @@ class ServicioMappersTest {
     @Test
     fun titulo_fallbackConCodigo() {
         val entidad = dto(id = 77, codigo = "TR-77").aEntidadLocal(null)
-        assertEquals("Servicio TR-77", entidad.titulo)
+        assertEquals("TR-77", entidad.titulo)
     }
 
     @Test
     fun titulo_fallbackConId() {
         val entidad = dto(id = 77, codigo = null).aEntidadLocal(null)
-        assertEquals("Servicio 77", entidad.titulo)
+        assertEquals("77", entidad.titulo)
     }
 
     @Test
@@ -144,17 +144,32 @@ class ServicioMappersTest {
     }
 
     @Test
+    fun pickupNulo_conservaRellenoAntiguoParaNoGenerarAvisoFalso() {
+        val guardado = dto(id = 6).aEntidadLocal(null).copy(pickup = "Por definir")
+        val resincronizado = dto(id = 6).aEntidadLocal(guardado)
+        assertEquals("Por definir", resincronizado.pickup)
+    }
+
+    @Test
+    fun pickupNulo_noConservaUnPickupReal() {
+        val guardado = dto(id = 7).aEntidadLocal(null).copy(pickup = "Hotel Plaza")
+        val resincronizado = dto(id = 7).aEntidadLocal(guardado)
+        assertEquals("", resincronizado.pickup)
+    }
+
+    @Test
     fun valoresPorDefecto_camposNulos() {
         val entidad = dto(id = 5).aEntidadLocal(null)
 
         assertEquals("5", entidad.id)
-        assertEquals("Por definir -> Por definir", entidad.origenDestino)
-        assertEquals("Por definir", entidad.pickup)
+        // Sin datos se guarda vacío; la pantalla muestra "Por definir" / "To be defined".
+        assertEquals(" -> ", entidad.origenDestino)
+        assertEquals("", entidad.pickup)
         assertEquals("", entidad.dropoff)
         assertEquals(1, entidad.pasajeros)
-        assertEquals("Sin Agencia", entidad.agencia)
-        assertEquals("Sin hotel", entidad.hotel)
-        assertEquals("Por informar", entidad.vehiculo)
+        assertEquals("", entidad.agencia)
+        assertEquals("", entidad.hotel)
+        assertEquals("", entidad.vehiculo)
         assertEquals(0, entidad.capacidadVehiculo)
         assertEquals(CodigoOficina.SCL, entidad.oficina)
         assertEquals(CodigoSrv.TR, entidad.srv)
@@ -238,7 +253,8 @@ class ServicioMappersTest {
 
         assertEquals(4, primeraCarga.detallePasajeros.size)
         assertEquals(primeraCarga.detallePasajeros, resincronizacion.detallePasajeros)
-        assertTrue(primeraCarga.detallePasajeros.all { it.idioma == CodigoIdioma.EN.nombre })
+        // Se guarda el código, no el nombre en español
+        assertTrue(primeraCarga.detallePasajeros.all { it.idioma == "EN" })
     }
 
     @Test

@@ -61,6 +61,8 @@ import com.example.linceops.R
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.RolUsuario
 import com.example.linceops.model.Servicio
+import com.example.linceops.model.rutaLegible
+import com.example.linceops.model.valorInformado
 import com.example.linceops.ui.components.DashboardSkeleton
 import com.example.linceops.ui.components.EfectoScrollBarraInferior
 import com.example.linceops.ui.components.LinceButton
@@ -822,16 +824,18 @@ private fun DashboardDriverView(
                     servicio.oficina
                 )
             )
+            val pickup = servicio.pickup.valorInformado() ?: stringResource(R.string.detalle_por_definir)
+            val vehiculo = servicio.vehiculo.valorInformado() ?: stringResource(R.string.dato_por_informar)
             MetadatoServicio(
                 icono = Icons.Default.LocationOn,
                 texto = if (servicio.dropoff.isNotBlank()) {
                     stringResource(
                         R.string.dashboard_pickup_dropoff,
-                        servicio.pickup,
+                        pickup,
                         servicio.dropoff
                     )
                 } else {
-                    stringResource(R.string.servicios_pickup, servicio.pickup)
+                    stringResource(R.string.servicios_pickup, pickup)
                 }
             )
             MetadatoServicio(
@@ -841,13 +845,13 @@ private fun DashboardDriverView(
                         R.string.dashboard_pax_unidad,
                         servicio.pasajeros,
                         servicio.capacidadVehiculo,
-                        servicio.vehiculo
+                        vehiculo
                     )
                 } else {
                     stringResource(
                         R.string.dashboard_pax_unidad_sin_cap,
                         servicio.pasajeros,
-                        servicio.vehiculo
+                        vehiculo
                     )
                 }
             )
@@ -924,7 +928,7 @@ private fun DashboardGuiaView(
             LinceDivider()
             MetadatoServicio(
                 icono = Icons.Default.LocationOn,
-                texto = servicio.origenDestino
+                texto = rutaLegible(servicio.origenDestino, stringResource(R.string.detalle_por_definir))
             )
             MetadatoServicio(
                 icono = Icons.Default.DateRange,

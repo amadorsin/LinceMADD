@@ -498,4 +498,17 @@
     <string name="detalle_nomina_demo_explicacion">Southbound solo informa la cantidad de pasajeros. Estos nombres son ficticios.</string>
     <string name="detalle_vuelo_demo">Vuelo de demostración</string>
     <string name="detalle_vuelo_demo_explicacion">Código y horario generados por la app como ejemplo, no informados por la aerolínea.</string>
+
+    <!-- i18n (Matías): textos que antes estaban fijos en español en el código -->
+    <string name="dato_por_informar">Por informar</string>
+    <string name="crear_conductor_asignado">CONDUCTOR ASIGNADO</string>
+    <string name="crear_guia_asignado">GUÍA ASIGNADO</string>
+    <string name="crear_confirmar_inmediato">Confirmar inmediatamente</string>
+    <string name="crear_confirmar_inmediato_desc">Queda listo para marcaje (si no, queda Pendiente)</string>
+    <string name="marcaje_sync_enviando">Sincronizando con el servidor…</string>
+    <string name="marcaje_sync_error">Error al sincronizar hito offline</string>
+    <string name="marcaje_sync_cola">Cola offline: %1$d hito(s) pendiente(s)</string>
+    <string name="marcaje_sync_auto">Se enviarán automáticamente al recuperar conexión.</string>
+    <string name="marcaje_reintentar">Reintentar</string>
+    <string name="marcaje_rechazado">Marcaje rechazado</string>
 </resources>

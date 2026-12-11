@@ -39,12 +39,15 @@ fun ServicioDto.aEntidadLocal(servicioExistente: Servicio?): Servicio {
             "${this.descripcionPadre} · ${this.descripcion}"
         !this.descripcion.isNullOrBlank() -> this.descripcion
         !this.descripcionPadre.isNullOrBlank() -> this.descripcionPadre
-        else -> "Servicio ${this.codigo ?: srvId}"
+        else -> this.codigo ?: srvId
     }
 
     val totalPax = (this.pax?.total ?: 1).coerceAtLeast(1)
     val idiomaEnum = CodigoIdioma.fromApi(this.idiomaRequerido?.codigo)
-    val pickupTexto = this.pickup ?: "Por definir"
+    // Sin pickup se guarda "". Si el teléfono ya tenía un relleno antiguo ("Por definir"),
+    // se conserva para que el detector de cambios no lo informe como un cambio real.
+    val pickupTexto = this.pickup
+        ?: servicioExistente?.pickup?.takeIf { it.valorInformado() == null }.orEmpty()
     val dropoffTexto = this.dropoff ?: ""
     val horaTexto = this.horaPickup ?: ""
 
@@ -58,7 +61,8 @@ fun ServicioDto.aEntidadLocal(servicioExistente: Servicio?): Servicio {
     return Servicio(
         id = srvId,
         titulo = tituloServicio,
-        origenDestino = "$pickupTexto -> ${this.dropoff ?: "Por definir"}",
+        // Tramo vacío = "por definir"; la pantalla lo traduce con rutaLegible().
+        origenDestino = "$pickupTexto -> $dropoffTexto",
         fecha = this.fecha ?: "",
         hora = horaTexto,
         pickup = pickupTexto,
@@ -72,9 +76,9 @@ fun ServicioDto.aEntidadLocal(servicioExistente: Servicio?): Servicio {
         tipo = TipoServicio.fromApi(this.tipo),
         estadoTourplan = estadoTourplanEnum,
         idiomaRequerido = idiomaEnum,
-        agencia = this.cliente?.nombre ?: "Sin Agencia",
-        hotel = this.pickup ?: "Sin hotel",
-        vehiculo = this.vehiculo?.patente ?: "Por informar",
+        agencia = this.cliente?.nombre.orEmpty(),
+        hotel = this.pickup.orEmpty(),
+        vehiculo = this.vehiculo?.patente.orEmpty(),
         tipoVehiculo = TipoVehiculo.fromApi(this.vehiculo?.tipo),
         capacidadVehiculo = this.vehiculo?.capacidad ?: 0,
         oficina = CodigoOficina.fromApi(this.oficina?.codigo),
@@ -95,14 +99,15 @@ private fun generarPasajerosFicticios(
     totalPax: Int,
     idioma: CodigoIdioma?
 ): List<Pasajero> {
-    val idiomaEtiqueta = idioma?.nombre ?: CodigoIdioma.ES.nombre
+    // Se guarda el CÓDIGO ("EN"), no el nombre en español: la pantalla lo traduce.
+    val idiomaCodigo = (idioma ?: CodigoIdioma.ES).name
     val semilla = abs(servicioId.hashCode())
     val cantidad = totalPax.coerceIn(1, 6)
     return List(cantidad) { indice ->
         val nombre = NOMBRES_PASAJEROS_FICTICIOS[(semilla + indice) % NOMBRES_PASAJEROS_FICTICIOS.size]
         Pasajero(
             nombre = nombre,
-            idioma = idiomaEtiqueta,
+            idioma = idiomaCodigo,
             esDemo = true
         )
     }

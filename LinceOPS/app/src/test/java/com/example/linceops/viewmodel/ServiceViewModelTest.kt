@@ -339,8 +339,8 @@ class ServiceViewModelTest {
 
         val creado = dao.snapshot().single()
         assertEquals("31/13/2026", creado.fecha)
-        assertEquals("Por definir", creado.pickup)
-        assertEquals("Por asignar", creado.vehiculo)
+        assertEquals("", creado.pickup)
+        assertEquals("", creado.vehiculo)
         assertEquals("  Nota  ", creado.observaciones)
         assertEquals(EstadoServicio.PENDIENTE, creado.estado)
         assertEquals(listOf("20"), creado.participaciones.map { it.usuarioId })

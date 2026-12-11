@@ -49,6 +49,8 @@ import com.example.linceops.model.RolUsuario
 import com.example.linceops.model.Servicio
 import com.example.linceops.model.TipoServicio
 import com.example.linceops.model.TipoVehiculo
+import com.example.linceops.model.rutaLegible
+import com.example.linceops.model.valorInformado
 import com.example.linceops.ui.components.CampoFecha
 import com.example.linceops.ui.components.EfectoScrollBarraInferior
 import com.example.linceops.ui.components.LinceButton
@@ -409,7 +411,7 @@ fun ServicioItem(
 
             MetadataServicio(
                 icono = Icons.Default.LocationOn,
-                texto = servicio.origenDestino
+                texto = rutaLegible(servicio.origenDestino, stringResource(R.string.detalle_por_definir))
             )
             if (servicio.dropoff.isNotBlank()) {
                 MetadataServicio(
@@ -423,7 +425,10 @@ fun ServicioItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.servicios_pickup, servicio.pickup),
+                    text = stringResource(
+                        R.string.servicios_pickup,
+                        servicio.pickup.valorInformado() ?: stringResource(R.string.detalle_por_definir)
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = LinceTheme.colors.textSecondary,
                     maxLines = 1,
@@ -432,7 +437,7 @@ fun ServicioItem(
                 )
                 Spacer(modifier = Modifier.width(LinceSpacing.small))
                 Text(
-                    text = servicio.vehiculo,
+                    text = servicio.vehiculo.valorInformado() ?: stringResource(R.string.dato_por_informar),
                     style = MaterialTheme.typography.labelMedium,
                     color = LinceTheme.colors.greenDark,
                     fontWeight = FontWeight.SemiBold,

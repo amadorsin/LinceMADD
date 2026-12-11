@@ -23,8 +23,9 @@ data class Guia(
     override val id: String,
     override val nombre: String,
     override val correo: String,
-    val idiomas: List<String> = listOf("Español"),
-    val especialidad: String = "Tours Urbanos"
+    /** Códigos de idioma (CodigoIdioma): "ES", "EN"... */
+    val idiomas: List<String> = listOf(CodigoIdioma.ES.name),
+    val especialidad: String = ""
 ) : Usuario(id, nombre, correo, RolUsuario.GUIA)
 
 // Subclase Administrador (Hereda de Usuario - Futura implementación)
@@ -32,5 +33,5 @@ data class Administrador(
     override val id: String,
     override val nombre: String,
     override val correo: String,
-    val departamento: String = "Operaciones"
+    val departamento: String = ""
 ) : Usuario(id, nombre, correo, RolUsuario.ADMINISTRADOR)

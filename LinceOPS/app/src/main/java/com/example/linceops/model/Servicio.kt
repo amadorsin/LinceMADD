@@ -21,9 +21,10 @@ data class Servicio(
     val tipo: TipoServicio = TipoServicio.TRANSFER,
     val estadoTourplan: EstadoTourplan = EstadoTourplan.RQ,
     val idiomaRequerido: CodigoIdioma? = CodigoIdioma.ES,
-    val agencia: String = "Sin Agencia",
-    val hotel: String = "Sin hotel",
-    val vehiculo: String = "Por informar",
+    // "" = sin dato. La pantalla muestra el texto traducido (ver ValoresNeutros.kt).
+    val agencia: String = "",
+    val hotel: String = "",
+    val vehiculo: String = "",
     val tipoVehiculo: TipoVehiculo? = null,
     val capacidadVehiculo: Int = 0,
     val oficina: CodigoOficina = CodigoOficina.SCL,
@@ -50,8 +51,10 @@ data class Servicio(
 
 data class Pasajero(
     val nombre: String,
+    /** Código de idioma ("ES", "EN"...). Leer con CodigoIdioma.desdeGuardado(). */
     val idioma: String,
-    val requerimientos: String = "Sin requerimientos especiales",
+    /** "" = sin requerimientos especiales. */
+    val requerimientos: String = "",
     val esDemo: Boolean = true
 )
 
