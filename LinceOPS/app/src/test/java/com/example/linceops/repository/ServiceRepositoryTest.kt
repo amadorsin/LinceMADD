@@ -830,6 +830,7 @@ class ServiceRepositoryTest {
         )
         assertTrue(rechazado.isFailure)
         assertEquals("Fuera de geocerca", rechazado.exceptionOrNull()?.message)
+        assertTrue(rechazado.exceptionOrNull() is MarcajeRechazadoException)
         assertTrue(hitoDao.estado.value.isEmpty())
 
         backend.respuestaRegistrarMarcaje = { _, _, _, _ -> respuestaError(500) }

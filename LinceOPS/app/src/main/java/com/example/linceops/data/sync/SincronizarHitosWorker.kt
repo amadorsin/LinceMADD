@@ -20,6 +20,7 @@ import com.example.linceops.network.BackendRetrofitClient
 import com.example.linceops.network.dto.BackendErrorResponseDto
 import com.example.linceops.network.dto.MarcajeRequestDto
 import com.example.linceops.network.dto.MensajeResponseDto
+import com.example.linceops.utils.textoRechazoMarcaje
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,7 +65,8 @@ internal suspend fun sincronizarHitosPendientes(
                 }
 
                 response.code() == 400 -> {
-                    val mensaje = extraerMensajeError(gson, response.errorBody()?.string())
+                    val cuerpoError = response.errorBody()?.string()
+                    val mensaje = extraerMensajeError(gson, cuerpoError)
                         ?: "Marcaje rechazado por validación del servidor."
                     if (mensaje.contains("ya fue registrado", ignoreCase = true)) {
                         dao.eliminar(hito.claveIdempotencia)
@@ -77,7 +79,11 @@ internal suspend fun sincronizarHitosPendientes(
                             clave = hito.claveIdempotencia,
                             estado = EstadoSyncHito.ERROR_VALIDACION,
                             intentos = hito.intentos + 1,
-                            error = mensaje
+                            // Si el backend manda un código conocido (FUERA_DE_GEOCERCA, ...)
+                            // se guarda el código y la pantalla lo muestra traducido.
+                            error = extraerCodigoError(gson, cuerpoError)
+                                ?.takeIf { textoRechazoMarcaje(it) != null }
+                                ?: mensaje
                         )
                         revertirMarcajeLocal(servicioDao, hito.servicioId, hito.usuarioId, hito.tipo)
                         Log.w(
@@ -123,6 +129,15 @@ internal suspend fun sincronizarHitosPendientes(
     }
 
     return if (requiereReintento) ResultadoSyncHitos.RETRY else ResultadoSyncHitos.SUCCESS
+}
+
+private fun extraerCodigoError(gson: Gson, rawJson: String?): String? {
+    if (rawJson.isNullOrBlank()) return null
+    return try {
+        gson.fromJson(rawJson, BackendErrorResponseDto::class.java)?.error
+    } catch (_: Exception) {
+        null
+    }
 }
 
 private fun extraerMensajeError(gson: Gson, rawJson: String?): String? {

@@ -1,5 +1,6 @@
 package com.example.linceops.viewmodel
 
+import androidx.annotation.StringRes
 import com.example.linceops.data.local.AvisoCambioEntity
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.Servicio
@@ -24,6 +25,12 @@ data class ServiceUiState(
     val filtroStatusPL: String? = null,
     val mensaje: String? = null,
     val error: String? = null,
+    /** Mensaje traducible (id de strings.xml). La UI lo convierte a texto con getString. */
+    @StringRes val mensajeRes: Int? = null,
+    /** Error traducible (id de strings.xml). La UI lo convierte a texto con getString. */
+    @StringRes val errorRes: Int? = null,
+    /** Número que se inserta en mensajeRes (%1$d), por ejemplo los marcajes en cola. */
+    val mensajeArg: Int? = null,
     val diasBloqueados: List<String> = emptyList(),
     val resumenOperativo: ResumenDto? = null,
     val guiasSouthbound: List<GuiaDto> = emptyList(),

@@ -562,10 +562,11 @@ class ServiceRepository(
             when {
                 response.isSuccessful -> Result.success(false)
                 response.code() == 400 -> {
-                    val mensajeGeocerca = extraerMensajeErrorBackend(response.errorBody()?.string())
+                    val cuerpoError = response.errorBody()?.string()
+                    val mensajeGeocerca = extraerMensajeErrorBackend(cuerpoError)
                         ?: "Marcaje rechazado: fuera de geocerca (150m) o fuera de ventana horaria."
                     Log.w("API_BACKEND", "HTTP 400 en marcaje: $mensajeGeocerca")
-                    Result.failure(IllegalArgumentException(mensajeGeocerca))
+                    Result.failure(MarcajeRechazadoException(extraerCodigoErrorBackend(cuerpoError), mensajeGeocerca))
                 }
                 response.code() == 401 || response.code() == 403 -> {
                     Result.failure(IllegalStateException("Sesión expirada o sin permisos en el servidor (HTTP ${response.code()})."))
@@ -702,6 +703,16 @@ class ServiceRepository(
         val cambios = detectarCambios(servicio, actualizado)
         registrarAvisoCambio(servicioId, cambios, RESUMEN_REASIGNACION)
         return Result.success(actualizado)
+    }
+
+    /** Código del error del backend (campo "error"), por ejemplo FUERA_DE_GEOCERCA. */
+    private fun extraerCodigoErrorBackend(rawJson: String?): String? {
+        if (rawJson.isNullOrBlank()) return null
+        return try {
+            gson.fromJson(rawJson, BackendErrorResponseDto::class.java)?.error
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun extraerMensajeErrorBackend(rawJson: String?): String? {

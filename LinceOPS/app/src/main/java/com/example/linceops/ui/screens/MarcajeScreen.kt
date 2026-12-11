@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.linceops.R
+import com.example.linceops.utils.textoRechazoMarcaje
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.Servicio
 import com.example.linceops.network.dto.GeocercaDto
@@ -401,6 +402,9 @@ fun MarcajeScreen(
                         )
                         Text(
                             text = errorSyncOffline
+                                ?.let { error ->
+                                    textoRechazoMarcaje(error)?.let { stringResource(it) } ?: error
+                                }
                                 ?: stringResource(R.string.marcaje_sync_auto),
                             style = MaterialTheme.typography.bodySmall,
                             color = LinceTheme.colors.textSecondary

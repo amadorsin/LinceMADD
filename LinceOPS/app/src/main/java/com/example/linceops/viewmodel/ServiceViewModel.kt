@@ -2,6 +2,7 @@ package com.example.linceops.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.linceops.R
 import com.example.linceops.data.local.AvisoCambioDao
 import com.example.linceops.data.local.EstadoSyncHito
 import com.example.linceops.data.local.HitoPendienteDao
@@ -12,8 +13,10 @@ import com.example.linceops.model.Servicio
 import com.example.linceops.model.TipoServicio
 import com.example.linceops.model.Usuario
 import com.example.linceops.network.BackendRetrofitClient
+import com.example.linceops.repository.MarcajeRechazadoException
 import com.example.linceops.repository.ServiceRepository
 import com.example.linceops.ui.screens.FiltroSupervision
+import com.example.linceops.utils.textoRechazoMarcaje
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -148,8 +151,18 @@ class ServiceViewModel(
                 servicios = filtrados,
                 serviciosTotales = lista,
                 isLoading = false,
-                error = if (esOffline) "Sin conexión con el servidor. Trabajando en Modo Offline." else null,
-                mensaje = null
+                // Sin conexión NO es un error: es un aviso informativo con los marcajes en cola.
+                // Si ya hay un mensaje pendiente (p. ej. "guardado sin conexión" del marcaje), no se pisa.
+                error = null,
+                errorRes = null,
+                mensaje = null,
+                mensajeRes = _uiState.value.mensajeRes
+                    ?: if (esOffline) R.string.app_modo_offline else null,
+                mensajeArg = if (_uiState.value.mensajeRes == null && esOffline) {
+                    _uiState.value.hitosPendientesSync
+                } else {
+                    _uiState.value.mensajeArg
+                }
             )
         }
     }
@@ -304,6 +317,22 @@ class ServiceViewModel(
         }
     }
 
+    /**
+     * Lo usan las tarjetas KPI del Dashboard: quita fecha, oficina y status PL
+     * y deja solo el estado pedido (null = todos), con una sola carga.
+     */
+    fun verServiciosDesdeDashboard(estado: EstadoServicio?) {
+        _uiState.value = _uiState.value.copy(
+            filtroEstado = estado,
+            filtroFecha = null,
+            filtroOficina = null,
+            filtroStatusPL = null,
+            error = null,
+            mensaje = null
+        )
+        cargarServicios()
+    }
+
     fun filtrarSupervision(filtro: FiltroSupervision) {
         _uiState.value = _uiState.value.copy(filtroSupervision = filtro)
     }
@@ -331,17 +360,27 @@ class ServiceViewModel(
                     if (quedoPendiente) {
                         onProgramarSync()
                     }
-                    val msjRed = if (quedoPendiente) {
-                        "Guardado en cola offline. Se sincronizará al recuperar internet."
-                    } else {
-                        "Sincronizado con el servidor."
-                    }
-                    _uiState.value = _uiState.value.copy(mensaje = "Estado actualizado. $msjRed", error = null)
+                    _uiState.value = _uiState.value.copy(
+                        mensaje = null,
+                        mensajeRes = if (quedoPendiente) {
+                            R.string.marcaje_estado_cola
+                        } else {
+                            R.string.marcaje_estado_sincronizado
+                        },
+                        mensajeArg = null,
+                        error = null,
+                        errorRes = null
+                    )
                     cargarServicios()
                 },
                 onFailure = {
+                    // Rechazos conocidos del backend (geocerca, horario) se muestran traducidos
+                    val textoRechazo = (it as? MarcajeRechazadoException)
+                        ?.let { rechazo -> textoRechazoMarcaje(rechazo.codigo) }
                     _uiState.value = _uiState.value.copy(
-                        error = it.message ?: "No se pudo guardar el cambio.",
+                        error = if (textoRechazo != null) null else it.message,
+                        errorRes = textoRechazo
+                            ?: if (it.message == null) R.string.marcaje_error_guardar else null,
                         mensaje = null
                     )
                 }
@@ -490,7 +529,14 @@ class ServiceViewModel(
     }
 
     fun limpiarMensajes() {
-        _uiState.value = _uiState.value.copy(mensaje = null, error = null, errorLogin = null)
+        _uiState.value = _uiState.value.copy(
+            mensaje = null,
+            error = null,
+            mensajeRes = null,
+            errorRes = null,
+            mensajeArg = null,
+            errorLogin = null
+        )
     }
 
     private fun fechaValida(fecha: String): Boolean {

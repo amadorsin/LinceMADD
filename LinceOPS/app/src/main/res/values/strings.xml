@@ -511,4 +511,17 @@
     <string name="marcaje_sync_auto">Se enviarán automáticamente al recuperar conexión.</string>
     <string name="marcaje_reintentar">Reintentar</string>
     <string name="marcaje_rechazado">Marcaje rechazado</string>
+
+    <!-- Dashboard (Matías) -->
+    <string name="dashboard_kpi_activos">SERVICIOS ACTIVOS</string>
+    <string name="dashboard_oficinas_titulo">Servicios por oficina</string>
+    <string name="dashboard_oficinas_subtitulo">%1$d servicios en total</string>
+    <string name="dashboard_oficina_detalle">%1$d · %2$d%%</string>
+    <string name="dashboard_avisos_cd">Avisos de cambios sin leer: %1$d</string>
+    <string name="app_modo_offline">Sin conexión: trabajando con los datos guardados. Marcajes en cola: %1$d</string>
+    <string name="marcaje_estado_cola">Estado actualizado. Guardado sin conexión: se enviará al recuperar internet.</string>
+    <string name="marcaje_estado_sincronizado">Estado actualizado y sincronizado con el servidor.</string>
+    <string name="marcaje_error_guardar">No se pudo guardar el cambio.</string>
+    <string name="marcaje_rechazo_geocerca">Estás fuera de la geocerca permitida. Acércate al punto de encuentro.</string>
+    <string name="marcaje_rechazo_horario">Llegada fuera de horario. Debes presentarte al menos 15 minutos antes.</string>
 </resources>

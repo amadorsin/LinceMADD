@@ -1,5 +1,6 @@
 package com.example.linceops.viewmodel
 
+import com.example.linceops.R
 import com.example.linceops.data.local.EstadoSyncHito
 import com.example.linceops.data.local.HitoPendienteEntity
 import com.example.linceops.fakes.FakeHitoPendienteDao
@@ -406,8 +407,8 @@ class ServiceViewModelTest {
         viewModel.cargarServicios()
 
         esperar {
-            viewModel.uiState.value.error ==
-                    "Sin conexión con el servidor. Trabajando en Modo Offline."
+            viewModel.uiState.value.mensajeRes == R.string.app_modo_offline &&
+                viewModel.uiState.value.error == null
         }
     }
 
@@ -738,6 +739,7 @@ class ServiceViewModelTest {
         viewModel.iniciarSesion("driver@linceops.cl")
 
         viewModel.registrarCheckIn("100", -41.47, -72.94)
+        assertEquals(R.string.marcaje_estado_sincronizado, viewModel.uiState.value.mensajeRes)
         assertEquals("CHECK_IN", backend.llamadasMarcaje.last().tipo)
         assertEquals(EstadoServicio.EN_CURSO, dao.snapshot().single().participaciones.single().estado)
         assertEquals(0, syncCalls)
@@ -764,9 +766,29 @@ class ServiceViewModelTest {
 
         viewModel.registrarCheckIn("100", -41.47, -72.94)
 
+        assertEquals(R.string.marcaje_estado_cola, viewModel.uiState.value.mensajeRes)
         assertEquals(1, syncCalls)
         assertEquals("100_20_CHECK_IN", hitoDao.estado.value.single().claveIdempotencia)
         assertEquals(EstadoServicio.EN_CURSO, dao.snapshot().single().participaciones.single().estado)
+    }
+
+    @Test
+    fun registrarCheckIn_fueraDeGeocerca_muestraTextoTraducido() = runBlocking {
+        dao.guardarServicio(servicioAsignado(estado = EstadoServicio.CONFIRMADO))
+        backend.respuestaRegistrarMarcaje = { _, _, _, _ ->
+            com.example.linceops.fakes.respuestaError(
+                400,
+                "Estás fuera de la geocerca permitida.",
+                codigoError = "FUERA_DE_GEOCERCA"
+            )
+        }
+        viewModel.iniciarSesion("driver@linceops.cl")
+
+        viewModel.registrarCheckIn("100", -41.47, -72.94)
+
+        assertEquals(R.string.marcaje_rechazo_geocerca, viewModel.uiState.value.errorRes)
+        assertNull(viewModel.uiState.value.error)
+        assertEquals(0, syncCalls)
     }
 
     @Test
@@ -784,6 +806,7 @@ class ServiceViewModelTest {
 
         viewModel.registrarCheckOut("100", -41.47, -72.94)
 
+        assertEquals(R.string.marcaje_estado_cola, viewModel.uiState.value.mensajeRes)
         assertEquals(1, syncCalls)
         assertEquals("100_20_CHECK_OUT", hitoDao.estado.value.single().claveIdempotencia)
         assertEquals(EstadoServicio.FINALIZADO, dao.snapshot().single().participaciones.single().estado)

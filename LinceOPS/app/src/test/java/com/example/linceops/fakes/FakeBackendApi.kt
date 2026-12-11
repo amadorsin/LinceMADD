@@ -17,11 +17,11 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import retrofit2.Response
 
-fun <T> respuestaError(codigo: Int, mensaje: String? = null): Response<T> {
+fun <T> respuestaError(codigo: Int, mensaje: String? = null, codigoError: String = "Error"): Response<T> {
     val cuerpo = if (mensaje == null) {
         "".toResponseBody(null)
     } else {
-        """{"timestamp":"2026-01-01T00:00:00","status":$codigo,"error":"Error","message":"$mensaje"}"""
+        """{"timestamp":"2026-01-01T00:00:00","status":$codigo,"error":"$codigoError","message":"$mensaje"}"""
             .toResponseBody("application/json".toMediaType())
     }
     return Response.error(codigo, cuerpo)

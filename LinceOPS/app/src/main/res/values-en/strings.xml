@@ -515,4 +515,17 @@
     <string name="marcaje_sync_auto">They will be sent automatically when the connection is back.</string>
     <string name="marcaje_reintentar">Retry</string>
     <string name="marcaje_rechazado">Check-in rejected</string>
+
+    <!-- Dashboard (Matías) -->
+    <string name="dashboard_kpi_activos">ACTIVE SERVICES</string>
+    <string name="dashboard_oficinas_titulo">Services by office</string>
+    <string name="dashboard_oficinas_subtitulo">%1$d services in total</string>
+    <string name="dashboard_oficina_detalle">%1$d · %2$d%%</string>
+    <string name="dashboard_avisos_cd">Unread service updates: %1$d</string>
+    <string name="app_modo_offline">Offline: working with saved data. Check-ins in queue: %1$d</string>
+    <string name="marcaje_estado_cola">Status updated. Saved offline: it will be sent when the connection is back.</string>
+    <string name="marcaje_estado_sincronizado">Status updated and synced with the server.</string>
+    <string name="marcaje_error_guardar">The change could not be saved.</string>
+    <string name="marcaje_rechazo_geocerca">You are outside the allowed geofence. Move closer to the pickup point.</string>
+    <string name="marcaje_rechazo_horario">Check-in outside the allowed time. You must arrive at least 15 minutes early.</string>
 </resources>

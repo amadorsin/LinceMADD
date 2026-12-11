@@ -111,10 +111,20 @@ fun LinceKpiCard(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     supportingText: String? = null,
-    accentColor: Color = LinceTheme.colors.greenPrimary
+    accentColor: Color = LinceTheme.colors.greenPrimary,
+    onClick: (() -> Unit)? = null
 ) {
     LinceSurfaceCard(
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(LinceRadius.large))
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            ),
         variant = LinceSurfaceCardVariant.Default,
         contentPadding = LinceSpacing.medium
     ) {

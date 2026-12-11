@@ -32,11 +32,13 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
@@ -79,6 +82,10 @@ import com.example.linceops.ui.components.LinceUserAvatar
 import com.example.linceops.ui.theme.LinceSpacing
 import com.example.linceops.ui.theme.LinceTheme
 import com.example.linceops.ui.theme.*
+import com.example.linceops.utils.contarActivos
+import com.example.linceops.utils.contarPendientes
+import com.example.linceops.utils.conteoPorOficina
+import com.example.linceops.utils.porcentajesQueSuman100
 import com.example.linceops.viewmodel.ServiceUiState
 
 @Composable
@@ -89,6 +96,7 @@ fun DashboardScreen(
     onCrearServicio: () -> Unit = {},
     onAbrirCoordinacion: (SeccionCoordinacion) -> Unit = {},
     onVerDetalleServicio: (String) -> Unit = {},
+    onVerServicios: (EstadoServicio?) -> Unit = {},
     onScrollBarra: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -101,7 +109,6 @@ fun DashboardScreen(
     EfectoScrollBarraInferior(listState = listState, onVisibleChange = onScrollBarra)
     val context = LocalContext.current
     val usuario = uiState.usuarioLogueado
-    val serviciosVisibles = uiState.serviciosTotales
     val nombreUsuario = usuario?.nombre ?: stringResource(R.string.dashboard_usuario)
     val iniciales = nombreUsuario
         .split(" ")
@@ -110,14 +117,6 @@ fun DashboardScreen(
         .mapNotNull { it.firstOrNull()?.uppercaseChar() }
         .joinToString("")
 
-    var filtroInicio by remember { mutableStateOf<EstadoServicio?>(null) }
-    val serviciosFiltrados = if (filtroInicio == null) {
-        serviciosVisibles
-    } else {
-        serviciosVisibles.filter { servicio ->
-            (usuario?.let { servicio.estadoPara(it) } ?: servicio.estado) == filtroInicio
-        }
-    }
     val datosDashboard = uiState.copy(servicios = uiState.serviciosTotales)
 
     LazyColumn(
@@ -204,6 +203,13 @@ fun DashboardScreen(
                                 )
                             }
                         }
+                        if (rolUsuario == RolUsuario.ADMINISTRADOR) {
+                            BotonAvisos(
+                                cantidad = uiState.avisosSinLeer.size,
+                                onClick = { onAbrirCoordinacion(SeccionCoordinacion.SUPERVISION) }
+                            )
+                            Spacer(modifier = Modifier.width(LinceSpacing.xSmall))
+                        }
                         LinceUserAvatar(
                             initials = iniciales.ifBlank { "LO" },
                             size = 44.dp
@@ -242,7 +248,8 @@ fun DashboardScreen(
                 RolUsuario.ADMINISTRADOR -> DashboardManagerView(
                     uiState = datosDashboard,
                     onCrearServicio = onCrearServicio,
-                    onAbrirCoordinacion = onAbrirCoordinacion
+                    onAbrirCoordinacion = onAbrirCoordinacion,
+                    onVerServicios = onVerServicios
                 )
                 RolUsuario.CONDUCTOR -> DashboardDriverView(
                     uiState = datosDashboard,
@@ -256,105 +263,31 @@ fun DashboardScreen(
                 )
             }
         }
-
-        item {
-            FiltrosInicio(
-                seleccionado = filtroInicio,
-                onSeleccionar = { filtroInicio = it }
-            )
-        }
-
-        if (serviciosFiltrados.isNotEmpty()) {
-            item {
-                ResumenServicios(
-                    servicios = serviciosFiltrados,
-                    uiState = datosDashboard,
-                    onVerDetalleServicio = onVerDetalleServicio
-                )
-            }
-        } else {
-            item {
-                LinceEmptyState(
-                    title = filtroInicio?.let {
-                        stringResource(R.string.dashboard_sin_servicios_estado, nombreEstado(context, it))
-                    } ?: stringResource(R.string.dashboard_sin_servicios),
-                    description = stringResource(R.string.dashboard_sin_servicios),
-                    icon = Icons.AutoMirrored.Filled.List
-                )
-            }
-        }
     }
 }
-
-@Composable
-private fun FiltrosInicio(
-    seleccionado: EstadoServicio?,
-    onSeleccionar: (EstadoServicio?) -> Unit
-) {
-    val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.small)) {
-        Text(
-            text = stringResource(R.string.dashboard_filtrar_estado),
-            style = MaterialTheme.typography.labelMedium,
-            color = LinceTheme.colors.textSecondary,
-            fontWeight = FontWeight.SemiBold
-        )
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
-        ) {
-            item {
-                FilterChip(
-                    selected = seleccionado == null,
-                    onClick = { onSeleccionar(null) },
-                    label = { Text(stringResource(R.string.dashboard_todos)) },
-                    shape = RoundedCornerShape(50),
-                    colors = filtrosInicioColors()
-                )
-            }
-            items(estadosOrdenados) { estado ->
-                FilterChip(
-                    selected = seleccionado == estado,
-                    onClick = { onSeleccionar(estado) },
-                    label = { Text(nombreEstado(context, estado)) },
-                    shape = RoundedCornerShape(50),
-                    colors = filtrosInicioColors()
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun filtrosInicioColors() = FilterChipDefaults.filterChipColors(
-    containerColor = LinceTheme.colors.surfaceContainerHigh,
-    labelColor = LinceTheme.colors.textSecondary,
-    selectedContainerColor = LinceTheme.colors.greenPrimary,
-    selectedLabelColor = LinceTheme.colors.onPrimary
-)
 
 @Composable
 private fun DashboardManagerView(
     uiState: ServiceUiState,
     onCrearServicio: () -> Unit,
-    onAbrirCoordinacion: (SeccionCoordinacion) -> Unit
-){
+    onAbrirCoordinacion: (SeccionCoordinacion) -> Unit,
+    onVerServicios: (EstadoServicio?) -> Unit
+) {
     val usuario = uiState.usuarioLogueado
-    val pendientes = uiState.servicios.count { servicio ->
-        (usuario?.let { servicio.estadoPara(it) } ?: servicio.estado) == EstadoServicio.PENDIENTE
+    val estados = uiState.servicios.map { servicio ->
+        usuario?.let { servicio.estadoPara(it) } ?: servicio.estado
     }
+    val activos = contarActivos(estados)
+    val pendientes = contarPendientes(estados)
+
+    // Barra por oficina: usa el resumen de Southbound si llegó; si no (sin conexión),
+    // cuenta los servicios guardados en el teléfono.
+    val conteos: List<Pair<String?, Int>> = uiState.resumenOperativo?.porOficina
+        ?.takeIf { it.isNotEmpty() }
+        ?.map { it.clave to it.servicios }
+        ?: uiState.servicios.map { it.oficina.name to 1 }
 
     Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.medium)) {
-        LinceSectionHeader(
-            title = stringResource(R.string.dashboard_panel_admin),
-            action = {
-                LinceStatusBadge(
-                    text = stringResource(R.string.dashboard_hoy),
-                    tone = LinceStatusTone.Info
-                )
-            }
-        )
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -362,11 +295,12 @@ private fun DashboardManagerView(
             horizontalArrangement = Arrangement.spacedBy(LinceSpacing.mediumSmall)
         ) {
             LinceKpiCard(
-                value = "${uiState.servicios.size}",
-                label = stringResource(R.string.dashboard_kpi_visibles),
+                value = "$activos",
+                label = stringResource(R.string.dashboard_kpi_activos),
                 supportingText = stringResource(R.string.dashboard_kpi_seguimiento),
                 icon = Icons.AutoMirrored.Filled.List,
-                modifier = Modifier.weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onClick = { onVerServicios(null) }
             )
             LinceKpiCard(
                 value = "$pendientes",
@@ -374,7 +308,8 @@ private fun DashboardManagerView(
                 supportingText = stringResource(R.string.dashboard_kpi_gestion),
                 icon = Icons.Default.Warning,
                 accentColor = LinceTheme.colors.warning,
-                modifier = Modifier.weight(1f).fillMaxHeight()
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onClick = { onVerServicios(EstadoServicio.PENDIENTE) }
             )
         }
         LinceButton(
@@ -384,376 +319,108 @@ private fun DashboardManagerView(
             variant = LinceButtonVariant.Primary,
             fullWidth = true
         )
-        uiState.resumenOperativo?.let { resumen ->
-            val codigosBase = listOf("SCL", "PUX", "PUQ")
-            val oficinasMostrar = if (resumen.porOficina.size == 3) {
-                resumen.porOficina.map { (it.clave ?: "-") to it.servicios }
-            } else {
-                codigosBase.map { codigo ->
-                    val oficina = resumen.porOficina.firstOrNull {
-                        it.clave.equals(codigo, ignoreCase = true)
-                    }
-                    codigo to (oficina?.servicios ?: 0)
-                }
-            }
-            LinceSurfaceCard(variant = LinceSurfaceCardVariant.Default) {
-                Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.medium)) {
-                    LinceSectionHeader(
-                        title = stringResource(R.string.dashboard_resumen_southbound_titulo),
-                        action = {
-                            Icon(
-                                imageVector = Icons.Default.LocationOn,
-                                contentDescription = null,
-                                tint = LinceTheme.colors.goldAccent,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
-                    ) {
-                        LinceStatusBadge(
-                            text = stringResource(
-                                R.string.dashboard_resumen_servicios_pill,
-                                resumen.totalServicios
-                            ),
-                            tone = LinceStatusTone.Success
-                        )
-                        LinceStatusBadge(
-                            text = stringResource(
-                                R.string.dashboard_resumen_pax_pill,
-                                resumen.totalPax
-                            ),
-                            tone = LinceStatusTone.Neutral
-                        )
-                    }
-                    if (resumen.porOficina.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            val pesosOficinas = oficinasMostrar.map {
-                                it.second.toFloat().coerceAtLeast(0.18f)
-                            }
-                            val coloresOficina = listOf(
-                                LinceTheme.colors.greenPrimary,
-                                LinceTheme.colors.greenDark,
-                                LinceTheme.colors.goldAccent
-                            )
-                            oficinasMostrar.forEachIndexed { index, (codigo, cantidad) ->
-                                Column(
-                                    modifier = Modifier.weight(pesosOficinas[index]),
-                                    verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(9.dp)
-                                            .background(
-                                                coloresOficina[index % coloresOficina.size],
-                                                RectangleShape
-                                            )
-                                    )
-                                    Text(
-                                        text = codigo,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = LinceTheme.colors.textSecondary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = "$cantidad",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = LinceTheme.colors.textPrimary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        if (uiState.guiasSouthbound.isNotEmpty() || uiState.transportistasSouthbound.isNotEmpty()) {
-            LinceSurfaceCard(variant = LinceSurfaceCardVariant.Default) {
-                Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.small)) {
-                    Text(
-                        text = stringResource(R.string.dashboard_recursos_activos),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = LinceTheme.colors.textPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        softWrap = true,
-                        maxLines = 2,
-                        overflow = TextOverflow.Clip
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)
-                    ) {
-                        LinceStatusBadge(
-                            text = stringResource(
-                                R.string.dashboard_guias_activos_badge,
-                                uiState.guiasSouthbound.size
-                            ),
-                            tone = LinceStatusTone.Success,
-                            modifier = Modifier.weight(1f)
-                        )
-                        LinceStatusBadge(
-                            text = stringResource(
-                                R.string.dashboard_transportistas_badge,
-                                uiState.transportistasSouthbound.size
-                            ),
-                            tone = LinceStatusTone.Neutral,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    val guias = uiState.guiasSouthbound.take(2)
-                    val conductores = uiState.transportistasSouthbound.take(2)
-                    guias.forEachIndexed { index, guia ->
-                        if (index > 0) LinceDivider()
-                        RecursoFila(
-                            nombre = guia.nombre ?: "-",
-                            oficina = guia.oficina?.codigo ?: "-",
-                            detalle = guia.idiomas.mapNotNull { it.codigo }.joinToString(", "),
-                            guia = true
-                        )
-                    }
-                    conductores.forEachIndexed { index, conductor ->
-                        if (guias.isNotEmpty() || index > 0) LinceDivider()
-                        RecursoFila(
-                            nombre = conductor.nombre ?: "-",
-                            oficina = conductor.oficina?.codigo ?: "-",
-                            detalle = conductor.vehiculos.firstOrNull()?.patente
-                                ?: stringResource(R.string.dashboard_sin_vehiculo),
-                            guia = false
-                        )
-                    }
-                    LinceButton(
-                        text = stringResource(R.string.dashboard_ver_equipo_vehiculos),
-                        onClick = { onAbrirCoordinacion(SeccionCoordinacion.EQUIPO) },
-                        variant = LinceButtonVariant.Outline,
-                        fullWidth = true
-                    )
-                }
-            }
-        }
-
-        if (uiState.hitosCoordinacion.isNotEmpty() || uiState.incidenciasCoordinacion.isNotEmpty()) {
-            LinceSurfaceCard(variant = LinceSurfaceCardVariant.Default) {
-                Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.small)) {
-                    Text(
-                        text = stringResource(R.string.dashboard_trazabilidad),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = LinceTheme.colors.textPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        softWrap = true,
-                        maxLines = 2,
-                        overflow = TextOverflow.Clip
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)
-                    ) {
-                        LinceStatusBadge(
-                            text = stringResource(
-                                R.string.dashboard_hitos_badge,
-                                uiState.hitosCoordinacion.size
-                            ),
-                            tone = LinceStatusTone.Success,
-                            modifier = Modifier.weight(1f)
-                        )
-                        LinceStatusBadge(
-                            text = stringResource(
-                                R.string.dashboard_incidencias_badge,
-                                uiState.incidenciasCoordinacion.size
-                            ),
-                            tone = LinceStatusTone.Error,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    val titulosPorServicio = remember(uiState.serviciosTotales) {
-                        uiState.serviciosTotales.associate { it.id to it.titulo }
-                    }
-                    val hitos = ordenarHitosPorFechaDescendente(uiState.hitosCoordinacion).take(2)
-                    val incidencias =
-                        ordenarIncidenciasPorFechaDescendente(uiState.incidenciasCoordinacion).take(2)
-
-                    hitos.forEachIndexed { index, hito ->
-                        if (index > 0) LinceDivider()
-                        val autor = hito.usuario?.nombre?.takeIf { it.isNotBlank() } ?: stringResource(R.string.coord_sin_autor)
-                        val fecha = formatearFechaIsoCorta(hito.timestampRegistro)
-                        val tituloServicio = hito.servicioId?.let { titulosPorServicio[it] }
-                        val detalleLinea = buildString {
-                            append("$autor · $fecha")
-                            if (!tituloServicio.isNullOrBlank()) {
-                                append("\n$tituloServicio")
-                            }
-                        }
-                        ActividadFila(
-                            titulo = hito.tipo ?: stringResource(R.string.dashboard_hito),
-                            servicioId = hito.servicioId ?: "-",
-                            detalle = detalleLinea,
-                            incidencia = false
-                        )
-                    }
-                    incidencias.forEachIndexed { index, incidencia ->
-                        if (hitos.isNotEmpty() || index > 0) LinceDivider()
-                        val autor = incidencia.usuario?.nombre?.takeIf { it.isNotBlank() } ?: "Sin autor"
-                        val fecha = formatearFechaIsoCorta(incidencia.fechaHora)
-                        val tituloServicio = incidencia.servicioId?.let { titulosPorServicio[it] }
-                        val descripcion = (incidencia.detalle ?: "").trim()
-                        val detalleLinea = buildString {
-                            append("$autor · $fecha")
-                            if (!tituloServicio.isNullOrBlank()) {
-                                append("\n$tituloServicio")
-                            }
-                            if (descripcion.isNotBlank()) {
-                                append("\n$descripcion")
-                            }
-                        }
-                        ActividadFila(
-                            titulo = incidencia.motivo ?: stringResource(R.string.dashboard_incidencia),
-                            servicioId = incidencia.servicioId ?: "-",
-                            detalle = detalleLinea,
-                            incidencia = true
-                        )
-                    }
-                    LinceButton(
-                        text = stringResource(R.string.dashboard_ver_hitos_incidencias),
-                        onClick = { onAbrirCoordinacion(SeccionCoordinacion.SUPERVISION) },
-                        variant = LinceButtonVariant.Outline,
-                        fullWidth = true
-                    )
-
-                }
-            }
-        }
-
         LinceButton(
             text = stringResource(R.string.dashboard_asignacion_local),
             onClick = onCrearServicio,
             icon = Icons.Default.Add,
-            variant = LinceButtonVariant.Primary,
+            variant = LinceButtonVariant.Outline,
             fullWidth = true
         )
+        BarraOficinas(oficinas = conteoPorOficina(conteos))
     }
 }
 
 @Composable
-private fun RecursoFila(
-    nombre: String,
-    oficina: String,
-    detalle: String,
-    guia: Boolean
-) {
-    val iniciales = nombre.split(" ")
-        .filter { it.isNotBlank() }
-        .take(2)
-        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
-        .joinToString("")
+private fun BarraOficinas(oficinas: List<Pair<String, Int>>) {
+    val total = oficinas.sumOf { it.second }
+    val porcentajes = porcentajesQueSuman100(oficinas.map { it.second })
+    val colores = listOf(
+        LinceTheme.colors.greenPrimary,
+        LinceTheme.colors.greenDark,
+        LinceTheme.colors.goldAccent
+    )
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = LinceSpacing.xSmall),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
-    ) {
-        LinceUserAvatar(
-            initials = iniciales.ifBlank { if (guia) "G" else "C" },
-            size = 34.dp
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = nombre,
-                style = MaterialTheme.typography.bodyMedium,
-                color = LinceTheme.colors.textPrimary,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+    LinceSurfaceCard(variant = LinceSurfaceCardVariant.Default) {
+        Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.mediumSmall)) {
+            LinceSectionHeader(
+                title = stringResource(R.string.dashboard_oficinas_titulo),
+                subtitle = stringResource(R.string.dashboard_oficinas_subtitulo, total)
             )
-            Text(
-                text = detalle.ifBlank { oficina },
-                style = MaterialTheme.typography.labelSmall,
-                color = LinceTheme.colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)
-        ) {
-            LinceStatusBadge(
-                text = oficina,
-                tone = LinceStatusTone.Info
-            )
-            if (detalle.isNotBlank()) {
-                LinceStatusBadge(
-                    text = detalle,
-                    tone = if (guia) LinceStatusTone.Success else LinceStatusTone.Neutral
-                )
+            if (total > 0) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(50)),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    oficinas.forEachIndexed { index, (_, cantidad) ->
+                        if (cantidad > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(cantidad.toFloat())
+                                    .fillMaxHeight()
+                                    .background(colores[index % colores.size])
+                            )
+                        }
+                    }
+                }
             }
-        }
-    }
-}
-
-@Composable
-private fun ActividadFila(
-    titulo: String,
-    servicioId: String,
-    detalle: String,
-    incidencia: Boolean
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = LinceSpacing.xSmall),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
-    ) {
-        Icon(
-            imageVector = if (incidencia) Icons.Default.Warning else Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = if (incidencia) LinceTheme.colors.error else LinceTheme.colors.success,
-            modifier = Modifier
-                .padding(top = 2.dp)
-                .size(18.dp)
-        )
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
             ) {
-                Text(
-                    text = titulo,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (incidencia) LinceTheme.colors.error else LinceTheme.colors.textPrimary,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(LinceSpacing.small))
-                LinceStatusBadge(
-                    text = stringResource(R.string.dashboard_srv_tag, servicioId),
-                    tone = if (incidencia) LinceStatusTone.Error else LinceStatusTone.Success
-                )
+                oficinas.forEachIndexed { index, (codigo, cantidad) ->
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .background(colores[index % colores.size], CircleShape)
+                        )
+                        Spacer(modifier = Modifier.width(LinceSpacing.xSmall))
+                        Column {
+                            Text(
+                                text = codigo,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LinceTheme.colors.textSecondary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.dashboard_oficina_detalle,
+                                    cantidad,
+                                    porcentajes[index]
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = LinceTheme.colors.textPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
-            Text(
-                text = detalle,
-                style = MaterialTheme.typography.bodySmall,
-                color = LinceTheme.colors.textSecondary,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+        }
+    }
+}
+
+@Composable
+private fun BotonAvisos(cantidad: Int, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        BadgedBox(
+            badge = {
+                if (cantidad > 0) {
+                    Badge { Text(if (cantidad > 9) "9+" else "$cantidad") }
+                }
+            }
+        ) {
+            Icon(
+                imageVector = Icons.Default.Notifications,
+                contentDescription = stringResource(R.string.dashboard_avisos_cd, cantidad),
+                tint = if (cantidad > 0) LinceTheme.colors.goldAccent else LinceTheme.colors.textSecondary
             )
         }
     }
@@ -973,61 +640,6 @@ private fun MetadatoServicio(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-    }
-}
-
-@Composable
-private fun ResumenServicios(
-    servicios: List<Servicio>,
-    uiState: ServiceUiState,
-    onVerDetalleServicio: (String) -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.small)) {
-        LinceSectionHeader(
-            title = stringResource(R.string.dashboard_resumen),
-            subtitle = stringResource(R.string.dashboard_ultimos, minOf(3, servicios.size))
-        )
-        servicios.take(3).forEach { servicio ->
-            val estado = uiState.usuarioLogueado?.let {
-                servicio.estadoPara(it)
-            } ?: servicio.estado
-            LinceSurfaceCard(
-                modifier = Modifier.clickable { onVerDetalleServicio(servicio.id) },
-                variant = LinceSurfaceCardVariant.Default,
-                contentPadding = LinceSpacing.mediumSmall
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)
-                    ) {
-                        Text(
-                            text = servicio.titulo,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = LinceTheme.colors.textPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${servicio.hora} · ${servicio.origenDestino}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LinceTheme.colors.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    LinceStatusBadge(
-                        text = nombreEstado(LocalContext.current, estado),
-                        tone = tonoEstado(estado)
-                    )
-                }
-            }
-        }
     }
 }
 
