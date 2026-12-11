@@ -377,7 +377,7 @@ private fun DashboardManagerView(
         }
         LinceButton(
             text = stringResource(R.string.dashboard_abrir_coordinacion),
-            onClick = { onAbrirCoordinacion(SeccionCoordinacion.HITOS) },
+            onClick = { onAbrirCoordinacion(SeccionCoordinacion.SUPERVISION) },
             icon = Icons.AutoMirrored.Filled.List,
             variant = LinceButtonVariant.Primary,
             fullWidth = true
@@ -619,7 +619,7 @@ private fun DashboardManagerView(
                     }
                     LinceButton(
                         text = stringResource(R.string.dashboard_ver_hitos_incidencias),
-                        onClick = { onAbrirCoordinacion(SeccionCoordinacion.HITOS) },
+                        onClick = { onAbrirCoordinacion(SeccionCoordinacion.SUPERVISION) },
                         variant = LinceButtonVariant.Outline,
                         fullWidth = true
                     )

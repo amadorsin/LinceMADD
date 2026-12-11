@@ -54,6 +54,7 @@ fun AppNavHost(
         ServiceViewModel(
             dao = database.servicioDao(),
             hitoPendienteDao = database.hitoPendienteDao(),
+            avisoCambioDao = database.avisoCambioDao(),
             onProgramarSync = { SincronizarHitosWorker.programar(context) },
             onGuardarToken = { token -> BackendRetrofitClient.guardarToken(context, token) }
         )
@@ -429,13 +430,14 @@ fun AppNavHost(
                         val seccionStr = backStackEntry.arguments?.getString("seccion")
                         val seccionInicial = runCatching {
                             SeccionCoordinacion.valueOf(seccionStr ?: "")
-                        }.getOrDefault(SeccionCoordinacion.HITOS)
+                        }.getOrDefault(SeccionCoordinacion.SUPERVISION)
 
                         CoordinacionScreen(
                             uiState = uiState,
                             seccionInicial = seccionInicial,
                             onVolver = { navController.popBackStack() },
-                            onRefrescar = { serviceViewModel.cargarDatosCoordinacion() }
+                            onRefrescar = { serviceViewModel.cargarDatosCoordinacion() },
+                            onMarcarAvisoLeido = { serviceViewModel.marcarAvisoLeido(it) }
                         )
                     }
                 }

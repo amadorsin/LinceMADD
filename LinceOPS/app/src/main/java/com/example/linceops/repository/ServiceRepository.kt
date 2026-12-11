@@ -1,6 +1,8 @@
 package com.example.linceops.repository
 
 import android.util.Log
+import com.example.linceops.data.local.AvisoCambioDao
+import com.example.linceops.data.local.AvisoCambioEntity
 import com.example.linceops.data.local.HitoPendienteDao
 import com.example.linceops.data.local.HitoPendienteEntity
 import com.example.linceops.data.local.ServicioDao
@@ -11,6 +13,11 @@ import com.example.linceops.network.BackendRetrofitClient
 import com.example.linceops.network.RetrofitClient
 import com.example.linceops.network.SouthboundApi
 import com.example.linceops.network.dto.*
+import com.example.linceops.utils.CambioServicio
+import com.example.linceops.utils.CampoCambio
+import com.example.linceops.utils.RESUMEN_REASIGNACION
+import com.example.linceops.utils.detectarCambios
+import com.example.linceops.utils.formatearResumenCambios
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
@@ -23,7 +30,8 @@ class ServiceRepository(
     private val hitoPendienteDao: HitoPendienteDao? = null,
     private val ahora: () -> Long = { System.currentTimeMillis() },
     private val backendApi: BackendApi = BackendRetrofitClient.api,
-    private val southboundApi: SouthboundApi = RetrofitClient.api
+    private val southboundApi: SouthboundApi = RetrofitClient.api,
+    private val avisoCambioDao: AvisoCambioDao? = null
 ) {
     private val gson = Gson()
 
@@ -36,6 +44,40 @@ class ServiceRepository(
 
     fun observarHitosPendientes(): Flow<List<HitoPendienteEntity>> =
         hitoPendienteDao?.observarTodos() ?: emptyFlow()
+
+    fun observarAvisosSinLeer(): Flow<List<AvisoCambioEntity>> =
+        avisoCambioDao?.observarSinLeer() ?: emptyFlow()
+
+    suspend fun obtenerHistorialAvisos(servicioId: String): List<AvisoCambioEntity> =
+        avisoCambioDao?.obtenerPorServicio(servicioId) ?: emptyList()
+
+    suspend fun marcarAvisoLeido(id: Long) {
+        avisoCambioDao?.marcarLeido(id)
+    }
+
+    private suspend fun registrarAvisoCambio(
+        servicioId: String,
+        cambios: List<CambioServicio>,
+        resumenAlternativo: String? = null
+    ) {
+        val daoAvisos = avisoCambioDao ?: return
+        val resumen = when {
+            cambios.isNotEmpty() -> formatearResumenCambios(cambios)
+            !resumenAlternativo.isNullOrBlank() -> resumenAlternativo
+            else -> return
+        }
+        try {
+            daoAvisos.insertar(
+                AvisoCambioEntity(
+                    servicioId = servicioId,
+                    resumen = resumen,
+                    creadoEnMillis = ahora()
+                )
+            )
+        } catch (e: Exception) {
+            Log.w("API_LINCE", "No se pudo persistir el aviso de cambio del servicio $servicioId", e)
+        }
+    }
 
     suspend fun hayHitosPendientes(): Boolean =
         hitoPendienteDao?.obtenerPendientesParaEnviar()?.isNotEmpty() == true
@@ -101,6 +143,12 @@ class ServiceRepository(
                     ?: return Result.failure(IllegalStateException("Servicio sin datos en Southbound."))
                 val existente = dao.obtenerServicioPorId(servicioId)
                 val actualizado = dto.aEntidadLocal(existente)
+                if (existente != null) {
+                    val cambios = detectarCambios(existente, actualizado)
+                    if (cambios.isNotEmpty()) {
+                        registrarAvisoCambio(servicioId, cambios)
+                    }
+                }
                 dao.guardarServicio(actualizado)
                 Result.success(actualizado)
             } else {
@@ -186,8 +234,16 @@ class ServiceRepository(
                 val dtos = response.body()?.data ?: emptyList()
 
                 val serviciosSincronizados = dtos.map { dto ->
-                    val existente = dao.obtenerServicioPorId(dto.id?.toString() ?: "")
-                    dto.aEntidadLocal(existente)
+                    val servicioId = dto.id?.toString() ?: ""
+                    val existente = dao.obtenerServicioPorId(servicioId)
+                    val actualizado = dto.aEntidadLocal(existente)
+                    if (existente != null) {
+                        val cambios = detectarCambios(existente, actualizado)
+                        if (cambios.isNotEmpty()) {
+                            registrarAvisoCambio(servicioId, cambios)
+                        }
+                    }
+                    actualizado
                 }
 
                 dao.guardarServiciosIniciales(serviciosSincronizados)
@@ -364,7 +420,23 @@ class ServiceRepository(
             motivoRetraso = if (retrasado) motivoLimpio else null,
             actualizadoEnMillis = ahora()
         )
-        return guardarHistorialLocal(servicio.copy(infoVuelo = infoActualizada))
+        val resultado = guardarHistorialLocal(servicio.copy(infoVuelo = infoActualizada))
+        if (resultado.isSuccess) {
+            val horaAnterior = vueloAnterior?.horaActualizada ?: horaOriginal
+            val retrasoAnterior = vueloAnterior?.retrasado ?: false
+            if (horaAnterior != horaLimpia || retrasoAnterior != retrasado) {
+                val resumenHora = formatearResumenCambios(
+                    listOf(CambioServicio(CampoCambio.HORA, horaAnterior, horaLimpia))
+                )
+                val resumen = if (retrasado && !motivoLimpio.isNullOrBlank()) {
+                    "$resumenHora · $motivoLimpio"
+                } else {
+                    resumenHora
+                }
+                registrarAvisoCambio(servicioId, emptyList(), resumen)
+            }
+        }
+        return resultado
     }
 
     suspend fun registrarAvisoCorreo(
@@ -624,6 +696,8 @@ class ServiceRepository(
             participaciones = participantesReiniciados
         )
         dao.guardarServicio(actualizado)
+        val cambios = detectarCambios(servicio, actualizado)
+        registrarAvisoCambio(servicioId, cambios, RESUMEN_REASIGNACION)
         return Result.success(actualizado)
     }
 

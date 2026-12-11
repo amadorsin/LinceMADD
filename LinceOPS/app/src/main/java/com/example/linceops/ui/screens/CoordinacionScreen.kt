@@ -1,7 +1,10 @@
 package com.example.linceops.ui.screens
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -42,10 +45,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.linceops.R
 import com.example.linceops.model.RegistroBitacora
 import com.example.linceops.model.Servicio
@@ -54,6 +60,7 @@ import com.example.linceops.network.dto.HitoDto
 import com.example.linceops.network.dto.IncidenciaDto
 import com.example.linceops.network.dto.TransportistaDto
 import com.example.linceops.network.dto.VehiculoDto
+import com.example.linceops.ui.components.BannerCambioServicio
 import com.example.linceops.ui.components.LinceEmptyState
 import com.example.linceops.ui.components.LinceStatusBadge
 import com.example.linceops.ui.components.LinceStatusTone
@@ -65,19 +72,74 @@ import com.example.linceops.ui.theme.LinceTheme
 import com.example.linceops.viewmodel.ServiceUiState
 import java.util.Locale
 
-enum class SeccionCoordinacion(val titulo: String, @StringRes val tituloRes: Int) {
-    HITOS("Hitos", R.string.coord_tab_hitos),
-    INCIDENCIAS("Incidencias", R.string.coord_tab_incidencias),
-    BITACORAS("Bitácoras", R.string.coord_tab_bitacoras),
-    VUELOS("Vuelos", R.string.coord_tab_vuelos),
-    EQUIPO("Equipo", R.string.coord_tab_equipo),
-    VEHICULOS("Vehículos", R.string.coord_tab_vehiculos)
+enum class SeccionCoordinacion(@StringRes val tituloRes: Int) {
+    SUPERVISION(R.string.coord_tab_supervision),
+    BITACORAS(R.string.coord_tab_bitacoras),
+    VUELOS(R.string.coord_tab_vuelos),
+    EQUIPO(R.string.coord_tab_equipo)
 }
 
-private enum class FiltroRolEquipo(@StringRes val etiquetaRes: Int) {
-    TODOS(R.string.dashboard_todos),
+enum class FiltroSupervision(@StringRes val etiquetaRes: Int) {
+    TODOS(R.string.coord_filtro_todos),
+    HITOS(R.string.coord_tab_hitos),
+    INCIDENCIAS(R.string.coord_tab_incidencias)
+}
+
+internal enum class FiltroRolEquipo(@StringRes val etiquetaRes: Int) {
+    TODOS(R.string.coord_filtro_todos),
     GUIAS(R.string.coord_filtro_guias),
-    CONDUCTORES(R.string.coord_filtro_conductores)
+    CONDUCTORES(R.string.coord_filtro_conductores),
+    VEHICULOS(R.string.coord_tab_vehiculos)
+}
+
+internal sealed interface SupervisionItem {
+    val clave: String
+    val servicioId: String?
+    val fechaIso: String?
+    val identificador: Long
+
+    data class Hito(val dto: HitoDto) : SupervisionItem {
+        override val clave: String = "hito-${dto.id ?: dto.hashCode()}"
+        override val servicioId: String? = dto.servicioId
+        override val fechaIso: String? = dto.timestampRegistro
+        override val identificador: Long = dto.id ?: 0L
+    }
+
+    data class Incidencia(val dto: IncidenciaDto) : SupervisionItem {
+        override val clave: String = "incidencia-${dto.id ?: dto.hashCode()}"
+        override val servicioId: String? = dto.servicioId
+        override val fechaIso: String? = dto.fechaHora
+        override val identificador: Long = dto.id ?: 0L
+    }
+}
+
+internal fun construirSupervision(
+    hitos: List<HitoDto>,
+    incidencias: List<IncidenciaDto>,
+    filtro: FiltroSupervision
+): List<SupervisionItem> {
+    val elementos = buildList {
+        if (filtro != FiltroSupervision.INCIDENCIAS) {
+            addAll(hitos.map { SupervisionItem.Hito(it) })
+        }
+        if (filtro != FiltroSupervision.HITOS) {
+            addAll(incidencias.map { SupervisionItem.Incidencia(it) })
+        }
+    }
+    return elementos.sortedWith(
+        compareByDescending<SupervisionItem> { claveFechaOrdenable(it.fechaIso) }
+            .thenByDescending { it.identificador }
+    )
+}
+
+/** Identificador legible y acotado para mostrar en tarjetas de supervisión. */
+internal fun formatearIdServicioCorto(servicioId: String?): String {
+    val limpio = servicioId?.trim().orEmpty()
+    return when {
+        limpio.isEmpty() -> "-"
+        limpio.length <= 8 -> limpio
+        else -> limpio.take(8)
+    }
 }
 
 private data class VehiculoConConductor(
@@ -95,11 +157,15 @@ private data class BitacoraConServicio(
 @Composable
 fun CoordinacionScreen(
     uiState: ServiceUiState,
-    seccionInicial: SeccionCoordinacion = SeccionCoordinacion.HITOS,
+    seccionInicial: SeccionCoordinacion = SeccionCoordinacion.SUPERVISION,
     onVolver: () -> Unit,
-    onRefrescar: () -> Unit
+    onRefrescar: () -> Unit,
+    onMarcarAvisoLeido: (Long) -> Unit = {}
 ) {
     var seccionActual by remember(seccionInicial) { mutableStateOf(seccionInicial) }
+    var filtroSupervision by remember(uiState.filtroSupervision) {
+        mutableStateOf(uiState.filtroSupervision)
+    }
     var filtroRol by remember { mutableStateOf(FiltroRolEquipo.TODOS) }
     var filtroOficina by remember { mutableStateOf<String?>(null) }
 
@@ -108,11 +174,16 @@ fun CoordinacionScreen(
     val titulosPorServicio = remember(uiState.serviciosTotales) {
         uiState.serviciosTotales.associate { it.id to it.titulo }
     }
-    val hitosOrdenados = remember(uiState.hitosCoordinacion) {
-        ordenarHitosPorFechaDescendente(uiState.hitosCoordinacion)
-    }
-    val incidenciasOrdenadas = remember(uiState.incidenciasCoordinacion) {
-        ordenarIncidenciasPorFechaDescendente(uiState.incidenciasCoordinacion)
+    val supervisionItems = remember(
+        uiState.hitosCoordinacion,
+        uiState.incidenciasCoordinacion,
+        filtroSupervision
+    ) {
+        construirSupervision(
+            hitos = uiState.hitosCoordinacion,
+            incidencias = uiState.incidenciasCoordinacion,
+            filtro = filtroSupervision
+        )
     }
     val bitacorasOrdenadas = remember(uiState.serviciosTotales) {
         uiState.serviciosTotales
@@ -141,15 +212,13 @@ fun CoordinacionScreen(
             .sorted()
     }
 
-    val guiasFiltrados = remember(uiState.guiasSouthbound, filtroRol, filtroOficina) {
-        if (filtroRol == FiltroRolEquipo.CONDUCTORES) emptyList()
-        else uiState.guiasSouthbound.filter {
+    val guiasFiltrados = remember(uiState.guiasSouthbound, filtroOficina) {
+        uiState.guiasSouthbound.filter {
             filtroOficina == null || it.oficina?.codigo.equals(filtroOficina, ignoreCase = true)
         }
     }
-    val conductoresFiltrados = remember(uiState.transportistasSouthbound, filtroRol, filtroOficina) {
-        if (filtroRol == FiltroRolEquipo.GUIAS) emptyList()
-        else uiState.transportistasSouthbound.filter {
+    val conductoresFiltrados = remember(uiState.transportistasSouthbound, filtroOficina) {
+        uiState.transportistasSouthbound.filter {
             filtroOficina == null || it.oficina?.codigo.equals(filtroOficina, ignoreCase = true)
         }
     }
@@ -203,40 +272,64 @@ fun CoordinacionScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            LazyRow(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = LinceSpacing.medium, vertical = LinceSpacing.small),
-                horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
+                horizontalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)
             ) {
-                items(SeccionCoordinacion.entries) { seccion ->
-                    val cantidad = when (seccion) {
-                        SeccionCoordinacion.HITOS -> hitosOrdenados.size
-                        SeccionCoordinacion.INCIDENCIAS -> incidenciasOrdenadas.size
-                        SeccionCoordinacion.BITACORAS -> bitacorasOrdenadas.size
-                        SeccionCoordinacion.VUELOS -> serviciosConVuelo.size
-                        SeccionCoordinacion.EQUIPO -> uiState.guiasSouthbound.size + uiState.transportistasSouthbound.size
-                        SeccionCoordinacion.VEHICULOS -> vehiculosLista.size
-                    }
-                    FilterChip(
+                SeccionCoordinacion.entries.forEach { seccion ->
+                    CompactSectionChip(
+                        text = stringResource(seccion.tituloRes),
                         selected = seccionActual == seccion,
                         onClick = { seccionActual = seccion },
-                        label = { Text("${stringResource(seccion.tituloRes)} ($cantidad)") },
-                        shape = RoundedCornerShape(50),
-                        colors = coordinacionChipColors()
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
 
-            if (seccionActual == SeccionCoordinacion.EQUIPO || seccionActual == SeccionCoordinacion.VEHICULOS) {
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = LinceSpacing.medium)
-                        .padding(bottom = LinceSpacing.small),
-                    horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
-                ) {
-                    if (seccionActual == SeccionCoordinacion.EQUIPO) {
+            when (seccionActual) {
+                SeccionCoordinacion.SUPERVISION -> {
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = LinceSpacing.medium)
+                            .padding(bottom = LinceSpacing.small),
+                        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
+                    ) {
+                        items(FiltroSupervision.entries) { filtro ->
+                            val cantidad = when (filtro) {
+                                FiltroSupervision.TODOS ->
+                                    uiState.hitosCoordinacion.size + uiState.incidenciasCoordinacion.size
+                                FiltroSupervision.HITOS -> uiState.hitosCoordinacion.size
+                                FiltroSupervision.INCIDENCIAS -> uiState.incidenciasCoordinacion.size
+                            }
+                            FilterChip(
+                                selected = filtroSupervision == filtro,
+                                onClick = { filtroSupervision = filtro },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            R.string.coord_filtro_count,
+                                            stringResource(filtro.etiquetaRes),
+                                            cantidad
+                                        )
+                                    )
+                                },
+                                shape = RoundedCornerShape(50),
+                                colors = coordinacionChipColors()
+                            )
+                        }
+                    }
+                }
+
+                SeccionCoordinacion.EQUIPO -> {
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = LinceSpacing.medium),
+                        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
+                    ) {
                         items(FiltroRolEquipo.entries) { rol ->
                             FilterChip(
                                 selected = filtroRol == rol,
@@ -247,25 +340,35 @@ fun CoordinacionScreen(
                             )
                         }
                     }
-                    item {
-                        FilterChip(
-                            selected = filtroOficina == null,
-                            onClick = { filtroOficina = null },
-                            label = { Text(stringResource(R.string.coord_todas_oficinas)) },
-                            shape = RoundedCornerShape(50),
-                            colors = coordinacionChipColors()
-                        )
-                    }
-                    items(oficinasDisponibles) { oficina ->
-                        FilterChip(
-                            selected = filtroOficina == oficina,
-                            onClick = { filtroOficina = oficina },
-                            label = { Text(oficina) },
-                            shape = RoundedCornerShape(50),
-                            colors = coordinacionChipColors()
-                        )
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = LinceSpacing.medium)
+                            .padding(top = LinceSpacing.xSmall, bottom = LinceSpacing.small),
+                        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
+                    ) {
+                        item {
+                            FilterChip(
+                                selected = filtroOficina == null,
+                                onClick = { filtroOficina = null },
+                                label = { Text(stringResource(R.string.coord_todas_oficinas)) },
+                                shape = RoundedCornerShape(50),
+                                colors = coordinacionChipColors()
+                            )
+                        }
+                        items(oficinasDisponibles) { oficina ->
+                            FilterChip(
+                                selected = filtroOficina == oficina,
+                                onClick = { filtroOficina = oficina },
+                                label = { Text(oficina) },
+                                shape = RoundedCornerShape(50),
+                                colors = coordinacionChipColors()
+                            )
+                        }
                     }
                 }
+
+                SeccionCoordinacion.BITACORAS, SeccionCoordinacion.VUELOS -> Unit
             }
 
             LazyColumn(
@@ -278,35 +381,51 @@ fun CoordinacionScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(LinceSpacing.small)
             ) {
-                when (seccionActual) {
-                    SeccionCoordinacion.HITOS -> {
-                        if (hitosOrdenados.isEmpty()) {
-                            item {
-                                LinceEmptyState(
-                                    title = stringResource(R.string.coord_vacio_hitos_titulo),
-                                    description = stringResource(R.string.coord_vacio_hitos_desc),
-                                    icon = Icons.Default.CheckCircle
-                                )
-                            }
-                        } else {
-                            items(hitosOrdenados) { hito ->
-                                HitoCompletoCard(hito, titulosPorServicio)
-                            }
-                        }
+                if (uiState.avisosSinLeer.isNotEmpty()) {
+                    items(
+                        items = uiState.avisosSinLeer,
+                        key = { aviso -> "aviso-${aviso.id}" }
+                    ) { aviso ->
+                        BannerCambioServicio(
+                            aviso = aviso,
+                            onEntendido = { onMarcarAvisoLeido(aviso.id) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
+                }
 
-                    SeccionCoordinacion.INCIDENCIAS -> {
-                        if (incidenciasOrdenadas.isEmpty()) {
+                when (seccionActual) {
+                    SeccionCoordinacion.SUPERVISION -> {
+                        if (supervisionItems.isEmpty()) {
                             item {
+                                val titulo = when (filtroSupervision) {
+                                    FiltroSupervision.HITOS -> R.string.coord_vacio_hitos_titulo
+                                    FiltroSupervision.INCIDENCIAS -> R.string.coord_vacio_incidencias_titulo
+                                    FiltroSupervision.TODOS -> R.string.coord_vacio_supervision_titulo
+                                }
+                                val descripcion = when (filtroSupervision) {
+                                    FiltroSupervision.HITOS -> R.string.coord_vacio_hitos_desc
+                                    FiltroSupervision.INCIDENCIAS -> R.string.coord_vacio_incidencias_desc
+                                    FiltroSupervision.TODOS -> R.string.coord_vacio_supervision_desc
+                                }
                                 LinceEmptyState(
-                                    title = stringResource(R.string.coord_vacio_incidencias_titulo),
-                                    description = stringResource(R.string.coord_vacio_incidencias_desc),
-                                    icon = Icons.Default.Warning
+                                    title = stringResource(titulo),
+                                    description = stringResource(descripcion),
+                                    icon = if (filtroSupervision == FiltroSupervision.INCIDENCIAS) {
+                                        Icons.Default.Warning
+                                    } else {
+                                        Icons.Default.CheckCircle
+                                    }
                                 )
                             }
                         } else {
-                            items(incidenciasOrdenadas) { incidencia ->
-                                IncidenciaCompletaCard(incidencia, titulosPorServicio)
+                            items(supervisionItems, key = { it.clave }) { item ->
+                                when (item) {
+                                    is SupervisionItem.Hito ->
+                                        HitoCompletoCard(item.dto, titulosPorServicio)
+                                    is SupervisionItem.Incidencia ->
+                                        IncidenciaCompletaCard(item.dto, titulosPorServicio)
+                                }
                             }
                         }
                     }
@@ -344,36 +463,46 @@ fun CoordinacionScreen(
                     }
 
                     SeccionCoordinacion.EQUIPO -> {
-                        if (guiasFiltrados.isEmpty() && conductoresFiltrados.isEmpty()) {
-                            item {
-                                LinceEmptyState(
-                                    title = stringResource(R.string.coord_vacio_equipo_titulo),
-                                    description = stringResource(R.string.coord_vacio_equipo_desc),
-                                    icon = Icons.Default.Person
-                                )
-                            }
-                        } else {
-                            items(guiasFiltrados) { guia ->
-                                GuiaCompletoCard(guia)
-                            }
-                            items(conductoresFiltrados) { conductor ->
-                                ConductorCompletoCard(conductor)
-                            }
-                        }
-                    }
+                        val mostrarGuias = filtroRol == FiltroRolEquipo.TODOS ||
+                                filtroRol == FiltroRolEquipo.GUIAS
+                        val mostrarConductores = filtroRol == FiltroRolEquipo.TODOS ||
+                                filtroRol == FiltroRolEquipo.CONDUCTORES
+                        val mostrarVehiculos = filtroRol == FiltroRolEquipo.TODOS ||
+                                filtroRol == FiltroRolEquipo.VEHICULOS
+                        val hayGuias = mostrarGuias && guiasFiltrados.isNotEmpty()
+                        val hayConductores = mostrarConductores && conductoresFiltrados.isNotEmpty()
+                        val hayVehiculos = mostrarVehiculos && vehiculosFiltrados.isNotEmpty()
 
-                    SeccionCoordinacion.VEHICULOS -> {
-                        if (vehiculosFiltrados.isEmpty()) {
+                        if (!hayGuias && !hayConductores && !hayVehiculos) {
                             item {
+                                val soloVehiculos = filtroRol == FiltroRolEquipo.VEHICULOS
                                 LinceEmptyState(
-                                    title = stringResource(R.string.coord_vacio_vehiculos_titulo),
-                                    description = stringResource(R.string.coord_vacio_vehiculos_desc),
-                                    icon = Icons.Default.AccountBox
+                                    title = stringResource(
+                                        if (soloVehiculos) {
+                                            R.string.coord_vacio_vehiculos_titulo
+                                        } else {
+                                            R.string.coord_vacio_equipo_titulo
+                                        }
+                                    ),
+                                    description = stringResource(
+                                        if (soloVehiculos) {
+                                            R.string.coord_vacio_vehiculos_desc
+                                        } else {
+                                            R.string.coord_vacio_equipo_desc
+                                        }
+                                    ),
+                                    icon = if (soloVehiculos) Icons.Default.AccountBox else Icons.Default.Person
                                 )
                             }
                         } else {
-                            items(vehiculosFiltrados) { item ->
-                                VehiculoCompletoCard(item)
+                            if (hayGuias) {
+                                items(guiasFiltrados) { guia -> GuiaCompletoCard(guia) }
+                            }
+                            if (hayConductores) {
+                                items(conductoresFiltrados) { conductor -> ConductorCompletoCard(conductor) }
+                            }
+                            if (hayVehiculos) {
+                                items(vehiculosFiltrados) { item -> VehiculoCompletoCard(item) }
                             }
                         }
                     }
@@ -408,7 +537,10 @@ private fun BitacoraAuditoriaCard(item: BitacoraConServicio) {
                     LinceStatusBadge(text = registro.estado, tone = tonoEstado)
                 }
                 LinceStatusBadge(
-                    text = stringResource(R.string.dashboard_srv_tag, servicio.id),
+                    text = stringResource(
+                        R.string.coord_srv_id,
+                        formatearIdServicioCorto(servicio.id)
+                    ),
                     tone = LinceStatusTone.Neutral
                 )
             }
@@ -468,7 +600,10 @@ private fun VueloAuditoriaCard(servicio: Servicio) {
                     )
                 }
                 LinceStatusBadge(
-                    text = stringResource(R.string.dashboard_srv_tag, servicio.id),
+                    text = stringResource(
+                        R.string.coord_srv_id,
+                        formatearIdServicioCorto(servicio.id)
+                    ),
                     tone = LinceStatusTone.Neutral
                 )
             }
@@ -547,7 +682,10 @@ private fun HitoCompletoCard(hito: HitoDto, titulosPorServicio: Map<String, Stri
                     )
                 }
                 LinceStatusBadge(
-                    text = stringResource(R.string.dashboard_srv_tag, hito.servicioId ?: "-"),
+                    text = stringResource(
+                        R.string.coord_srv_id,
+                        formatearIdServicioCorto(hito.servicioId)
+                    ),
                     tone = LinceStatusTone.Success
                 )
             }
@@ -566,7 +704,7 @@ private fun HitoCompletoCard(hito: HitoDto, titulosPorServicio: Map<String, Stri
             }
             if (coords != null) {
                 Text(
-                    text = "GPS: $coords",
+                    text = stringResource(R.string.coord_gps, coords),
                     style = MaterialTheme.typography.labelSmall,
                     color = LinceTheme.colors.textSecondary
                 )
@@ -604,7 +742,10 @@ private fun IncidenciaCompletaCard(incidencia: IncidenciaDto, titulosPorServicio
                     )
                 }
                 LinceStatusBadge(
-                    text = stringResource(R.string.dashboard_srv_tag, incidencia.servicioId ?: "-"),
+                    text = stringResource(
+                        R.string.coord_srv_id,
+                        formatearIdServicioCorto(incidencia.servicioId)
+                    ),
                     tone = LinceStatusTone.Error
                 )
             }
@@ -746,7 +887,11 @@ private fun VehiculoCompletoCard(item: VehiculoConConductor) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "${v.tipo ?: stringResource(R.string.coord_unidad)} · ${v.capacidad ?: 0} pax",
+                    text = stringResource(
+                        R.string.coord_unidad_capacidad,
+                        v.tipo ?: stringResource(R.string.coord_unidad),
+                        v.capacidad ?: 0
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = LinceTheme.colors.textSecondary
                 )
@@ -758,6 +903,37 @@ private fun VehiculoCompletoCard(item: VehiculoConConductor) {
             }
             LinceStatusBadge(text = item.oficinaCodigo, tone = LinceStatusTone.Info)
         }
+    }
+}
+
+@Composable
+private fun CompactSectionChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LinceTheme.colors
+    val container = if (selected) colors.greenPrimary else colors.surfaceContainerHigh
+    val content = if (selected) colors.onPrimary else colors.textSecondary
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(container)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 9.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+            color = content,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
     }
 }
 

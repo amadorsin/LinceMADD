@@ -30,7 +30,7 @@ internal fun formatearFechaIsoCorta(iso: String?): String {
     return "$dia/$mes/$anio $hora:$minuto"
 }
 
-private fun claveFechaOrdenable(iso: String?): String =
+internal fun claveFechaOrdenable(iso: String?): String =
     partesFechaIso(iso)?.value.orEmpty()
 
 private fun partesFechaIso(iso: String?): MatchResult? {

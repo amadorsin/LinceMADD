@@ -474,4 +474,25 @@
     <string name="coord_sin_patente">Sin patente</string>
     <string name="coord_unidad">Unidad</string>
     <string name="coord_conductor_label">Conductor: %1$s</string>
+
+    <!-- Coordinacion y Avisos (David) -->
+    <string name="coord_tab_supervision">Supervisión</string>
+    <string name="coord_filtro_todos">Todos</string>
+    <string name="coord_filtro_count">%1$s (%2$d)</string>
+    <string name="coord_vacio_supervision_titulo">Sin actividad operativa</string>
+    <string name="coord_vacio_supervision_desc">Aquí aparecerán los hitos e incidencias de los servicios.</string>
+    <string name="coord_srv_id">Servicio #%1$s</string>
+    <string name="coord_gps">GPS: %1$s</string>
+    <string name="coord_unidad_capacidad">%1$s · %2$d pax</string>
+    <string name="aviso_cambio_titulo">Servicio modificado</string>
+    <string name="aviso_servicio_modificado">Modificado</string>
+    <string name="aviso_campo_fecha">Fecha</string>
+    <string name="aviso_campo_hora">Hora</string>
+    <string name="aviso_campo_pickup">Recogida</string>
+    <string name="aviso_campo_dropoff">Destino</string>
+    <string name="aviso_campo_conductor">Conductor</string>
+    <string name="aviso_campo_guia">Guía</string>
+    <string name="aviso_campo_pasajeros">Pasajeros</string>
+    <string name="aviso_reasignado">Servicio reasignado a la flota</string>
+    <string name="aviso_entendido">Entendido</string>
 </resources>
