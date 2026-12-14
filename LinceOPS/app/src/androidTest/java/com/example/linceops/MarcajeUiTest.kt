@@ -1,6 +1,13 @@
 package com.example.linceops
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
+import androidx.test.platform.app.InstrumentationRegistry
+import com.example.linceops.model.DatosInformeCierre
+import com.example.linceops.ui.components.InformeCierreDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -9,6 +16,8 @@ import com.example.linceops.model.Servicio
 import com.example.linceops.ui.screens.MarcajeScreen
 import com.example.linceops.ui.theme.LinceOPSTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -47,7 +56,7 @@ class MarcajeUiTest {
                     onSincronizarAhora = onSincronizarAhora,
                     onDescartarErrorSync = onDescartarErrorSync,
                     onCheckIn = { _, _ -> },
-                    onCheckOut = { _, _ -> }
+                    onCheckOut = { _, _, _ -> }
                 )
             }
         }
@@ -92,5 +101,47 @@ class MarcajeUiTest {
         composeRule.onNodeWithTag("marcaje_banner_offline").assertIsDisplayed()
         composeRule.onNodeWithTag("marcaje_btn_reintentar_sync").assertDoesNotExist()
         composeRule.onNodeWithTag("marcaje_btn_cerrar_error_sync").assertDoesNotExist()
+    }
+
+    @Test
+    fun informeDeCierre_confirmarSoloConTextoMinimo() {
+        val contexto = InstrumentationRegistry.getInstrumentation().targetContext
+        var textoGuardado: String? = null
+        composeRule.setContent {
+            LinceOPSTheme {
+                InformeCierreDialog(
+                    datos = DatosInformeCierre(
+                        servicioId = "100",
+                        titulo = "Traslado de prueba",
+                        reservaId = "RES-001",
+                        checkInMillis = 1_000L,
+                        checkOutMillis = 61_000L,
+                        distanciaMetros = 40.0,
+                        radioMetros = 150,
+                        pasajeros = 2,
+                        incidencias = 0,
+                        vuelo = null
+                    ),
+                    onConfirmar = { textoGuardado = it },
+                    onCancelar = {}
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("informe_cierre_confirmar").assertIsNotEnabled()
+        composeRule.onNodeWithTag("informe_cierre_texto").performTextInput("Todo ok")
+        composeRule.onNodeWithTag("informe_cierre_confirmar").assertIsNotEnabled()
+
+        // La frase rápida completa el mínimo de caracteres
+        composeRule.onNodeWithText(contexto.getString(R.string.informe_plantilla_llegada)).performClick()
+        composeRule.onNodeWithTag("informe_cierre_confirmar").assertIsEnabled().performClick()
+
+        composeRule.runOnIdle {
+            assertNotNull(textoGuardado)
+            assertTrue(textoGuardado!!.contains("RES-001"))
+            assertTrue(textoGuardado!!.endsWith(
+                "Todo ok. " + contexto.getString(R.string.informe_plantilla_llegada)
+            ))
+        }
     }
 }

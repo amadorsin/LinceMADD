@@ -40,9 +40,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.linceops.R
 import com.example.linceops.utils.textoRechazoMarcaje
+import com.example.linceops.model.DatosInformeCierre
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.Servicio
 import com.example.linceops.network.dto.GeocercaDto
+import com.example.linceops.ui.components.InformeCierreDialog
 import com.example.linceops.ui.components.MapaRutaMarcaje
 import com.example.linceops.ui.components.MarcajeSkeleton
 import com.example.linceops.ui.components.PuntoMapa
@@ -83,7 +85,8 @@ fun MarcajeScreen(
     errorOnline: String? = null,
     onDescartarErrorOnline: () -> Unit = {},
     onCheckIn: (Double, Double) -> Unit,
-    onCheckOut: (Double, Double) -> Unit,
+    /** Recibe la ubicación y el texto del informe de cierre (ver InformeCierreDialog). */
+    onCheckOut: (latitud: Double, longitud: Double, informe: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     if (servicio == null) {
@@ -100,6 +103,8 @@ fun MarcajeScreen(
     var esVistaCheckOut by remember(servicio.id, servicio.estado) {
         mutableStateOf(servicio.estado == EstadoServicio.EN_CURSO)
     }
+    // Check-out en espera del informe: la ubicación ya se obtuvo, falta que el usuario redacte
+    var checkOutPendiente by remember(servicio.id) { mutableStateOf<DatosCheckOutPendiente?>(null) }
 
     val geocercaPickup = remember(servicio, geocercas) {
         geocercas.firstOrNull { it.puntoReferencia.equals(servicio.pickup, ignoreCase = true) }
@@ -706,7 +711,17 @@ fun MarcajeScreen(
             LinceButton(
                 text = stringResource(R.string.marcaje_checkout),
                 onClick = {
-                    obtenerUbicacion(esCheckIn = false) { lat, lon -> onCheckOut(lat, lon) }
+                    obtenerUbicacion(esCheckIn = false) { lat, lon ->
+                        // No se registra aún: primero se abre el informe de cierre
+                        checkOutPendiente = DatosCheckOutPendiente(
+                            latitud = lat,
+                            longitud = lon,
+                            instanteMillis = System.currentTimeMillis(),
+                            distanciaMetros = puntoObjetivoMapa?.let { obj ->
+                                calcularHaversineMetros(obj.latitud, obj.longitud, lat, lon)
+                            }
+                        )
+                    }
                 },
                 icon = Icons.Default.CheckCircle,
                 variant = if (enCurso) LinceButtonVariant.Primary else LinceButtonVariant.Outline,
@@ -722,7 +737,41 @@ fun MarcajeScreen(
             )
         }
     }
+
+    checkOutPendiente?.let { pendiente ->
+        InformeCierreDialog(
+            datos = DatosInformeCierre(
+                servicioId = servicio.id,
+                titulo = servicio.titulo,
+                reservaId = servicio.reservaId.takeIf { it.isNotBlank() && it != servicio.id },
+                checkInMillis = servicio.participaciones
+                    .mapNotNull { it.checkIn?.fechaHoraMillis }
+                    .maxOrNull(),
+                checkOutMillis = pendiente.instanteMillis,
+                distanciaMetros = pendiente.distanciaMetros,
+                radioMetros = radioPermitido,
+                pasajeros = servicio.pasajeros,
+                incidencias = servicio.bitacoras.count {
+                    it.categoria.equals("Incidente", ignoreCase = true)
+                },
+                vuelo = servicio.infoVuelo
+            ),
+            onConfirmar = { informe ->
+                checkOutPendiente = null
+                onCheckOut(pendiente.latitud, pendiente.longitud, informe)
+            },
+            onCancelar = { checkOutPendiente = null }
+        )
+    }
 }
+
+/** Ubicación ya tomada para el check-out mientras el usuario escribe el informe. */
+private data class DatosCheckOutPendiente(
+    val latitud: Double,
+    val longitud: Double,
+    val instanteMillis: Long,
+    val distanciaMetros: Double?
+)
 
 private data class PasoMarcaje(
     val titulo: String,

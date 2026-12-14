@@ -524,4 +524,36 @@
     <string name="marcaje_error_guardar">No se pudo guardar el cambio.</string>
     <string name="marcaje_rechazo_geocerca">Estás fuera de la geocerca permitida. Acércate al punto de encuentro.</string>
     <string name="marcaje_rechazo_horario">Llegada fuera de horario. Debes presentarte al menos 15 minutos antes.</string>
+
+    <!-- Informe de cierre al hacer check-out (tarea Amador) -->
+    <string name="informe_titulo">Informe de cierre</string>
+    <string name="informe_subtitulo">Revisa los datos del servicio y cuenta cómo resultó antes de cerrar.</string>
+    <string name="informe_datos_automaticos">DATOS DEL SERVICIO</string>
+    <string name="informe_plantillas">FRASES RÁPIDAS</string>
+    <string name="informe_plantilla_sin_incidentes">Sin incidentes</string>
+    <string name="informe_plantilla_pickup">Pickup sin novedades</string>
+    <string name="informe_plantilla_llegada">Llegada normal al destino</string>
+    <string name="informe_plantilla_trafico">Retraso por tráfico</string>
+    <string name="informe_plantilla_no_show">Pasajero no se presentó</string>
+    <string name="informe_texto_label">Tu informe</string>
+    <string name="informe_texto_placeholder">Ej.: el viaje transcurrió bien, sin incidentes en el pickup.</string>
+    <string name="informe_faltan_caracteres">Faltan %1$d caracteres para poder confirmar</string>
+    <string name="informe_confirmar">Confirmar check-out</string>
+    <string name="informe_et_servicio">Servicio</string>
+    <string name="informe_et_reserva">Reserva</string>
+    <string name="informe_et_checkin">Check-in</string>
+    <string name="informe_et_checkout">Check-out</string>
+    <string name="informe_et_duracion">Duración</string>
+    <string name="informe_formato_horas">%1$d h %2$d min</string>
+    <string name="informe_formato_minutos">%1$d min</string>
+    <string name="informe_et_distancia">Distancia al punto de término</string>
+    <string name="informe_et_en_rango">en rango</string>
+    <string name="informe_et_fuera_rango">fuera de rango</string>
+    <string name="informe_et_sin_dato">Sin dato</string>
+    <string name="informe_et_pasajeros">Pasajeros</string>
+    <string name="informe_et_incidencias">Incidencias</string>
+    <string name="informe_et_vuelo">Vuelo</string>
+    <string name="informe_et_retrasado">retrasado</string>
+    <string name="informe_et_a_tiempo">a tiempo</string>
+    <string name="informe_et_texto">Informe</string>
 </resources>

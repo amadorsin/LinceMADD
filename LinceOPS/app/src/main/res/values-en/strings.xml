@@ -528,4 +528,36 @@
     <string name="marcaje_error_guardar">The change could not be saved.</string>
     <string name="marcaje_rechazo_geocerca">You are outside the allowed geofence. Move closer to the pickup point.</string>
     <string name="marcaje_rechazo_horario">Check-in outside the allowed time. You must arrive at least 15 minutes early.</string>
+
+    <!-- Closing report on check-out (Amador task) -->
+    <string name="informe_titulo">Closing report</string>
+    <string name="informe_subtitulo">Review the service data and describe how it went before closing.</string>
+    <string name="informe_datos_automaticos">SERVICE DATA</string>
+    <string name="informe_plantillas">QUICK PHRASES</string>
+    <string name="informe_plantilla_sin_incidentes">No incidents</string>
+    <string name="informe_plantilla_pickup">Pickup without issues</string>
+    <string name="informe_plantilla_llegada">Normal arrival at destination</string>
+    <string name="informe_plantilla_trafico">Delay due to traffic</string>
+    <string name="informe_plantilla_no_show">Passenger did not show up</string>
+    <string name="informe_texto_label">Your report</string>
+    <string name="informe_texto_placeholder">E.g.: the trip went well, no issues at pickup.</string>
+    <string name="informe_faltan_caracteres">%1$d more characters needed to confirm</string>
+    <string name="informe_confirmar">Confirm check-out</string>
+    <string name="informe_et_servicio">Service</string>
+    <string name="informe_et_reserva">Booking</string>
+    <string name="informe_et_checkin">Check-in</string>
+    <string name="informe_et_checkout">Check-out</string>
+    <string name="informe_et_duracion">Duration</string>
+    <string name="informe_formato_horas">%1$d h %2$d min</string>
+    <string name="informe_formato_minutos">%1$d min</string>
+    <string name="informe_et_distancia">Distance to drop-off point</string>
+    <string name="informe_et_en_rango">within range</string>
+    <string name="informe_et_fuera_rango">out of range</string>
+    <string name="informe_et_sin_dato">No data</string>
+    <string name="informe_et_pasajeros">Passengers</string>
+    <string name="informe_et_incidencias">Incidents</string>
+    <string name="informe_et_vuelo">Flight</string>
+    <string name="informe_et_retrasado">delayed</string>
+    <string name="informe_et_a_tiempo">on time</string>
+    <string name="informe_et_texto">Report</string>
 </resources>

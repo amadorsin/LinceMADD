@@ -404,9 +404,9 @@ fun AppNavHost(
                                 val hayRed = isInternetAvailable(context)
                                 serviceViewModel.registrarCheckIn(servicioId, lat, lon, hayRed)
                             },
-                            onCheckOut = { lat, lon ->
+                            onCheckOut = { lat, lon, informe ->
                                 val hayRed = isInternetAvailable(context)
-                                serviceViewModel.registrarCheckOut(servicioId, lat, lon, hayRed)
+                                serviceViewModel.registrarCheckOutConInforme(servicioId, lat, lon, informe, hayRed)
                             }
                         )
                     }
