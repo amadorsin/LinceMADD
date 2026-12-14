@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -41,6 +42,9 @@ import androidx.core.content.ContextCompat
 import com.example.linceops.R
 import com.example.linceops.utils.textoRechazoMarcaje
 import com.example.linceops.model.DatosInformeCierre
+import com.example.linceops.model.InformeCierre
+import com.example.linceops.model.Marcaje
+import com.example.linceops.model.valorInformado
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.Servicio
 import com.example.linceops.network.dto.GeocercaDto
@@ -65,12 +69,9 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
 import com.example.linceops.utils.isInternetAvailable
+import com.example.linceops.utils.ReglaGeocerca
+import androidx.compose.ui.res.pluralStringResource
 
 @Composable
 fun MarcajeScreen(
@@ -149,7 +150,7 @@ fun MarcajeScreen(
         val obj = puntoObjetivoMapa
         val usr = puntoUsuarioActual
         if (obj != null && usr != null) {
-            distanciaMetros = calcularHaversineMetros(
+            distanciaMetros = ReglaGeocerca.distanciaMetros(
                 obj.latitud,
                 obj.longitud,
                 usr.latitud,
@@ -175,7 +176,7 @@ fun MarcajeScreen(
                         puntoUsuarioActual = PuntoMapa(location.latitude, location.longitude)
                         precisionGpsMetros = location.accuracy
                         puntoObjetivoMapa?.let { obj ->
-                            distanciaMetros = calcularHaversineMetros(
+                            distanciaMetros = ReglaGeocerca.distanciaMetros(
                                 obj.latitud,
                                 obj.longitud,
                                 location.latitude,
@@ -209,14 +210,14 @@ fun MarcajeScreen(
         precisionGpsMetros = location.accuracy
         val obj = puntoObjetivoMapa
         val dist = if (obj != null) {
-            calcularHaversineMetros(
+            ReglaGeocerca.distanciaMetros(
                 obj.latitud, obj.longitud,
                 location.latitude, location.longitude
             )
         } else null
         distanciaMetros = dist
 
-        if (!esServicioLocal && esCheckIn && isInternetAvailable(context) && location.accuracy > 50f) {
+        if (!esServicioLocal && esCheckIn && isInternetAvailable(context) && location.accuracy > ReglaGeocerca.PRECISION_MAXIMA_METROS) {
             mensajeEstado = context.getString(
                 R.string.marcaje_gps_impreciso,
                 String.format(Locale.ROOT, "%.0f", location.accuracy)
@@ -249,7 +250,7 @@ fun MarcajeScreen(
             try {
                 fusedLocationClient.lastLocation
                     .addOnSuccessListener { location ->
-                        if (location != null && (esServicioLocal || location.accuracy <= 50f)) {
+                        if (location != null && (esServicioLocal || location.accuracy <= ReglaGeocerca.PRECISION_MAXIMA_METROS)) {
                             procesarUbicacion(location, esCheckIn, onSuccess)
                         } else {
                             val token = CancellationTokenSource()
@@ -300,9 +301,29 @@ fun MarcajeScreen(
 
     val tonoGps = when {
         precisionGpsMetros == null -> LinceStatusTone.Neutral
-        precisionGpsMetros!! <= 50f -> LinceStatusTone.Success
+        precisionGpsMetros!! <= ReglaGeocerca.PRECISION_MAXIMA_METROS -> LinceStatusTone.Success
         else -> LinceStatusTone.Warning
     }
+    // Regla GPS de David: en rango, fuera de rango o precisión insuficiente (se muestra en la píldora)
+    val resultadoGeocerca = remember(puntoObjetivoMapa, puntoUsuarioActual, precisionGpsMetros, radioPermitido) {
+        val obj = puntoObjetivoMapa
+        val usr = puntoUsuarioActual
+        if (obj == null || usr == null) {
+            null
+        } else {
+            ReglaGeocerca.evaluar(
+                latObjetivo = obj.latitud,
+                lonObjetivo = obj.longitud,
+                latActual = usr.latitud,
+                lonActual = usr.longitud,
+                precisionMetros = precisionGpsMetros ?: 0f,
+                radioMetros = radioPermitido.toDouble(),
+                validarPrecision = !esServicioLocal
+            )
+        }
+    }
+    val checkInMarcaje = servicio.participaciones.firstNotNullOfOrNull { it.checkIn }
+    val checkOutMarcaje = servicio.participaciones.firstNotNullOfOrNull { it.checkOut }
     val checkInRegistrado = servicio.participaciones.any { it.checkIn != null }
     val checkOutRegistrado = servicio.participaciones.any { it.checkOut != null }
     val estadoEnRuta = servicio.estado == com.example.linceops.model.EstadoServicio.EN_CURSO ||
@@ -395,7 +416,11 @@ fun MarcajeScreen(
                             text = when {
                                 sincronizandoOffline -> stringResource(R.string.marcaje_sync_enviando)
                                 esError -> stringResource(R.string.marcaje_sync_error)
-                                else -> stringResource(R.string.marcaje_sync_cola, hitosPendientesSync)
+                                else -> pluralStringResource(
+                                    R.plurals.marcaje_sync_cola_hitos,
+                                    hitosPendientesSync,
+                                    hitosPendientesSync
+                                )
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (esError) {
@@ -527,8 +552,7 @@ fun MarcajeScreen(
                         }
                     }
                     LinceDivider()
-                    NotaOperativaMarcaje(texto = stringResource(R.string.marcaje_recordatorio))
-                    NotaOperativaMarcaje(texto = stringResource(R.string.marcaje_info_adjunta))
+                    NotaOperativaMarcaje(texto = stringResource(textoFaseMarcaje(servicio.estado)))
                 }
             }
 
@@ -564,6 +588,11 @@ fun MarcajeScreen(
                             }
                         }
                     )
+
+                    // Píldora de geocerca justo sobre el mapa (el mapa ya ocupa sus esquinas)
+                    resultadoGeocerca?.let { resultado ->
+                        PildoraGeocerca(resultado = resultado, radioMetros = radioPermitido)
+                    }
 
                     if (puntoObjetivoMapa != null) {
                         Box(
@@ -668,6 +697,7 @@ fun MarcajeScreen(
                     pasos = listOf(
                         PasoMarcaje(
                             titulo = stringResource(R.string.marcaje_mapa_punto_recogida),
+                            detalle = detallePaso(servicio.pickup, checkInMarcaje?.fechaHoraMillis),
                             completado = checkInRegistrado ||
                                     servicio.estado == EstadoServicio.EN_CURSO ||
                                     servicio.estado == EstadoServicio.FINALIZADO,
@@ -675,12 +705,19 @@ fun MarcajeScreen(
                         ),
                         PasoMarcaje(
                             titulo = stringResource(R.string.dashboard_servicio_en_curso),
+                            detalle = precisionGpsMetros?.let {
+                                stringResource(R.string.marcaje_paso_precision, it.toInt())
+                            },
                             completado = servicio.estado == EstadoServicio.FINALIZADO ||
                                     (estadoEnRuta && checkOutRegistrado),
                             actual = servicio.estado == com.example.linceops.model.EstadoServicio.EN_CURSO
                         ),
                         PasoMarcaje(
                             titulo = stringResource(R.string.marcaje_mapa_punto_termino),
+                            detalle = detallePaso(
+                                servicio.dropoff.ifBlank { servicio.origenDestino },
+                                checkOutMarcaje?.fechaHoraMillis
+                            ),
                             completado = checkOutRegistrado || servicio.estado == com.example.linceops.model.EstadoServicio.FINALIZADO,
                             actual = esVistaCheckOut &&
                                     !checkOutRegistrado &&
@@ -697,20 +734,16 @@ fun MarcajeScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(LinceSpacing.small)
         ) {
-            val enCurso = servicio.estado == EstadoServicio.EN_CURSO
-
-            LinceButton(
-                text = stringResource(R.string.marcaje_registrar_checkin),
-                onClick = {
+            val fueraDeRango = resultadoGeocerca is ReglaGeocerca.Resultado.FueraDeRango
+            AccionPrincipalMarcaje(
+                estado = servicio.estado,
+                checkIn = checkInMarcaje,
+                checkOut = checkOutMarcaje,
+                fueraDeRango = fueraDeRango,
+                onCheckIn = {
                     obtenerUbicacion(esCheckIn = true) { lat, lon -> onCheckIn(lat, lon) }
                 },
-                icon = Icons.Default.LocationOn,
-                variant = if (enCurso) LinceButtonVariant.Outline else LinceButtonVariant.Primary,
-                fullWidth = true
-            )
-            LinceButton(
-                text = stringResource(R.string.marcaje_checkout),
-                onClick = {
+                onCheckOut = {
                     obtenerUbicacion(esCheckIn = false) { lat, lon ->
                         // No se registra aún: primero se abre el informe de cierre
                         checkOutPendiente = DatosCheckOutPendiente(
@@ -718,15 +751,11 @@ fun MarcajeScreen(
                             longitud = lon,
                             instanteMillis = System.currentTimeMillis(),
                             distanciaMetros = puntoObjetivoMapa?.let { obj ->
-                                calcularHaversineMetros(obj.latitud, obj.longitud, lat, lon)
+                                ReglaGeocerca.distanciaMetros(obj.latitud, obj.longitud, lat, lon)
                             }
                         )
                     }
-                },
-                icon = Icons.Default.CheckCircle,
-                variant = if (enCurso) LinceButtonVariant.Primary else LinceButtonVariant.Outline,
-                enabled = enCurso,
-                fullWidth = true
+                }
             )
             Text(
                 text = stringResource(R.string.marcaje_verificacion),
@@ -775,9 +804,27 @@ private data class DatosCheckOutPendiente(
 
 private data class PasoMarcaje(
     val titulo: String,
+    /** Lugar y hora, o la precisión GPS; null si no hay dato. */
+    val detalle: String? = null,
     val completado: Boolean,
     val actual: Boolean
 )
+
+/** "Hotel Plaza · 08:55" (sin hora si aún no se marca). */
+private fun detallePaso(lugar: String, millis: Long?): String? {
+    val lugarLimpio = lugar.valorInformado()
+    val hora = millis?.let { InformeCierre.formatearHora(it) }
+    return listOfNotNull(lugarLimpio, hora).joinToString(" · ").ifBlank { null }
+}
+
+@StringRes
+private fun textoFaseMarcaje(estado: EstadoServicio): Int = when (estado) {
+    EstadoServicio.PENDIENTE -> R.string.marcaje_estado_pendiente
+    EstadoServicio.CONFIRMADO -> R.string.marcaje_recordatorio
+    EstadoServicio.EN_CURSO -> R.string.marcaje_estado_en_curso
+    EstadoServicio.FINALIZADO -> R.string.marcaje_estado_finalizado
+    EstadoServicio.RECHAZADO -> R.string.marcaje_estado_rechazado
+}
 
 @Composable
 private fun LineaTiempoMarcaje(pasos: List<PasoMarcaje>) {
@@ -816,17 +863,27 @@ private fun LineaTiempoMarcaje(pasos: List<PasoMarcaje>) {
                         )
                     }
                 }
-                Text(
-                    text = paso.titulo,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (paso.actual || paso.completado) {
-                        colores.textPrimary
-                    } else {
-                        colores.textSecondary
-                    },
-                    fontWeight = if (paso.actual) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.padding(top = 1.dp)
-                )
+                Column(modifier = Modifier.padding(top = 1.dp)) {
+                    Text(
+                        text = paso.titulo,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (paso.actual || paso.completado) {
+                            colores.textPrimary
+                        } else {
+                            colores.textSecondary
+                        },
+                        fontWeight = if (paso.actual) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                    paso.detalle?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colores.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 if (paso.actual) {
                     Spacer(modifier = Modifier.weight(1f))
                     LinceStatusBadge(
@@ -888,10 +945,136 @@ private fun NotaOperativaMarcaje(texto: String) {
     }
 }
 
-private fun calcularHaversineMetros(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-    val r = 6371000.0
-    val dLat = Math.toRadians(lat2 - lat1)
-    val dLon = Math.toRadians(lon2 - lon1)
-    val a = sin(dLat / 2).pow(2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2).pow(2)
-    return 2 * r * atan2(sqrt(a), sqrt(1 - a))
+/**
+ * Un solo botón según la fase: Confirmado → Check-In; En curso → Check-Out;
+ * Finalizado → comprobante con las horas. Pendiente y Rechazado no muestran botón
+ * (la franja informativa ya explica qué hacer).
+ */
+@Composable
+private fun AccionPrincipalMarcaje(
+    estado: EstadoServicio,
+    checkIn: Marcaje?,
+    checkOut: Marcaje?,
+    fueraDeRango: Boolean,
+    onCheckIn: () -> Unit,
+    onCheckOut: () -> Unit
+) {
+    if (fueraDeRango && (estado == EstadoServicio.CONFIRMADO || estado == EstadoServicio.EN_CURSO)) {
+        Text(
+            text = stringResource(R.string.marcaje_aviso_fuera_rango),
+            style = MaterialTheme.typography.labelMedium,
+            color = LinceTheme.colors.error,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("marcaje_aviso_fuera_rango")
+        )
+    }
+    when (estado) {
+        EstadoServicio.CONFIRMADO -> LinceButton(
+            text = stringResource(R.string.marcaje_registrar_checkin),
+            onClick = onCheckIn,
+            icon = Icons.Default.LocationOn,
+            fullWidth = true,
+            modifier = Modifier.testTag("marcaje_cta_checkin")
+        )
+        EstadoServicio.EN_CURSO -> LinceButton(
+            text = stringResource(R.string.marcaje_checkout),
+            onClick = onCheckOut,
+            icon = Icons.Default.CheckCircle,
+            fullWidth = true,
+            modifier = Modifier.testTag("marcaje_cta_checkout")
+        )
+        EstadoServicio.FINALIZADO -> ComprobanteMarcaje(checkIn = checkIn, checkOut = checkOut)
+        else -> Unit
+    }
 }
+
+@Composable
+private fun ComprobanteMarcaje(checkIn: Marcaje?, checkOut: Marcaje?) {
+    val sinDato = stringResource(R.string.informe_et_sin_dato)
+    val minutos = checkOut?.let {
+        InformeCierre.duracionMinutos(checkIn?.fechaHoraMillis, it.fechaHoraMillis)
+    }
+    val duracion = when {
+        minutos == null -> sinDato
+        minutos >= 60 -> stringResource(
+            R.string.marcaje_duracion_horas,
+            (minutos / 60).toInt(),
+            (minutos % 60).toInt()
+        )
+        else -> stringResource(R.string.marcaje_duracion_minutos, minutos.toInt())
+    }
+    LinceSurfaceCard(
+        modifier = Modifier.testTag("marcaje_comprobante"),
+        variant = LinceSurfaceCardVariant.Highlighted,
+        contentPadding = LinceSpacing.mediumSmall
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small)
+        ) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = LinceTheme.colors.success,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = stringResource(R.string.marcaje_comprobante_titulo),
+                style = MaterialTheme.typography.titleSmall,
+                color = LinceTheme.colors.textPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        Spacer(modifier = Modifier.height(LinceSpacing.xSmall))
+        Text(
+            text = stringResource(
+                R.string.marcaje_comprobante_horas,
+                checkIn?.let { formatearFechaHora(it.fechaHoraMillis) } ?: sinDato,
+                checkOut?.let { formatearFechaHora(it.fechaHoraMillis) } ?: sinDato,
+                duracion
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = LinceTheme.colors.textSecondary
+        )
+    }
+}
+
+/** Píldora de geocerca: "En rango · 45 m", "Fuera de rango · 320 m (máx. 150 m)" o "GPS impreciso". */
+@Composable
+private fun PildoraGeocerca(
+    resultado: ReglaGeocerca.Resultado,
+    radioMetros: Int,
+    modifier: Modifier = Modifier
+) {
+    val (texto, tono) = when (resultado) {
+        is ReglaGeocerca.Resultado.EnRango -> stringResource(
+            R.string.marcaje_pildora_en_rango,
+            textoMetros(resultado.distanciaMetros)
+        ) to LinceStatusTone.Success
+        is ReglaGeocerca.Resultado.FueraDeRango -> stringResource(
+            R.string.marcaje_pildora_fuera_rango,
+            textoMetros(resultado.distanciaMetros),
+            radioMetros
+        ) to LinceStatusTone.Error
+        is ReglaGeocerca.Resultado.PrecisionInsuficiente -> stringResource(
+            R.string.marcaje_pildora_impreciso,
+            resultado.precisionMetros.toInt()
+        ) to LinceStatusTone.Warning
+    }
+    LinceStatusBadge(
+        text = texto,
+        tone = tono,
+        icon = Icons.Default.LocationOn,
+        modifier = modifier.testTag("marcaje_pildora_geocerca")
+    )
+}
+
+private fun textoMetros(metros: Double): String =
+    if (metros >= 1000.0) {
+        String.format(Locale.ROOT, "%.1f km", metros / 1000.0)
+    } else {
+        "${metros.toInt()} m"
+    }

@@ -39,6 +39,7 @@ class MarcajeUiTest {
     )
 
     private fun montarMarcaje(
+        estado: EstadoServicio = EstadoServicio.CONFIRMADO,
         hitosPendientesSync: Int = 0,
         sincronizandoOffline: Boolean = false,
         errorSyncOffline: String? = null,
@@ -49,7 +50,7 @@ class MarcajeUiTest {
             LinceOPSTheme {
                 MarcajeScreen(
                     servicioId = servicio.id,
-                    servicio = servicio,
+                    servicio = servicio.copy(estado = estado),
                     hitosPendientesSync = hitosPendientesSync,
                     sincronizandoOffline = sincronizandoOffline,
                     errorSyncOffline = errorSyncOffline,
@@ -60,6 +61,32 @@ class MarcajeUiTest {
                 )
             }
         }
+    }
+
+    @Test
+    fun confirmado_muestraSoloCheckIn() {
+        montarMarcaje(estado = EstadoServicio.CONFIRMADO)
+
+        composeRule.onNodeWithTag("marcaje_cta_checkin").assertIsDisplayed()
+        composeRule.onNodeWithTag("marcaje_cta_checkout").assertDoesNotExist()
+        composeRule.onNodeWithTag("marcaje_comprobante").assertDoesNotExist()
+    }
+
+    @Test
+    fun enCurso_muestraSoloCheckOut() {
+        montarMarcaje(estado = EstadoServicio.EN_CURSO)
+
+        composeRule.onNodeWithTag("marcaje_cta_checkout").assertIsDisplayed()
+        composeRule.onNodeWithTag("marcaje_cta_checkin").assertDoesNotExist()
+    }
+
+    @Test
+    fun finalizado_muestraComprobanteSinBotones() {
+        montarMarcaje(estado = EstadoServicio.FINALIZADO)
+
+        composeRule.onNodeWithTag("marcaje_comprobante").assertIsDisplayed()
+        composeRule.onNodeWithTag("marcaje_cta_checkin").assertDoesNotExist()
+        composeRule.onNodeWithTag("marcaje_cta_checkout").assertDoesNotExist()
     }
 
     @Test

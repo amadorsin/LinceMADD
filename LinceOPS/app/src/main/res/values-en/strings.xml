@@ -511,7 +511,6 @@
     <string name="crear_confirmar_inmediato_desc">Ready for check-in right away (otherwise it stays Pending)</string>
     <string name="marcaje_sync_enviando">Syncing with the server…</string>
     <string name="marcaje_sync_error">Error syncing offline check-in</string>
-    <string name="marcaje_sync_cola">Offline queue: %1$d pending check-in(s)</string>
     <string name="marcaje_sync_auto">They will be sent automatically when the connection is back.</string>
     <string name="marcaje_reintentar">Retry</string>
     <string name="marcaje_rechazado">Check-in rejected</string>
@@ -569,4 +568,17 @@
     <string name="detalle_reserva_equipo">Driver: %1$s · Guide: %2$s · %3$d pax</string>
     <string name="detalle_reserva_sin_asignar">Unassigned</string>
     <string name="detalle_reserva_nota">Services in a booking share passengers: the total is the highest count, not the sum. Tap another service to see its details.</string>
+
+    <!-- Check-in screen: one button per phase, geofence pill and offline queue (Amador task) -->
+    <plurals name="marcaje_sync_cola_hitos">
+        <item quantity="one">Offline queue: %1$d pending check record</item>
+        <item quantity="other">Offline queue: %1$d pending check records</item>
+    </plurals>
+    <string name="marcaje_pildora_en_rango">Within range · %1$s</string>
+    <string name="marcaje_pildora_fuera_rango">Out of range · %1$s (max. %2$d m)</string>
+    <string name="marcaje_pildora_impreciso">Low GPS accuracy · ±%1$d m</string>
+    <string name="marcaje_aviso_fuera_rango">You are outside the allowed radius: the server may reject the check. Move closer to the point.</string>
+    <string name="marcaje_paso_precision">GPS accuracy ±%1$d m</string>
+    <string name="marcaje_comprobante_titulo">Service completed</string>
+    <string name="marcaje_comprobante_horas">Check-in: %1$s · Check-out: %2$s · Duration: %3$s</string>
 </resources>
