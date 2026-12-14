@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,10 +62,14 @@ import com.example.linceops.ui.components.LinceStatusTone
 import com.example.linceops.ui.components.LinceSurfaceCard
 import com.example.linceops.ui.components.LinceSurfaceCardVariant
 import com.example.linceops.ui.components.LinceUserAvatar
+import com.example.linceops.ui.components.BannerCambioServicio
+import com.example.linceops.ui.components.FilaAcordeon
 import com.example.linceops.ui.components.TarjetaReservaServicios
 import com.example.linceops.ui.components.VueloDialog
 import com.example.linceops.ui.theme.*
+import com.example.linceops.data.local.AvisoCambioEntity
 import com.example.linceops.utils.EmailAvisoHelper
+import com.example.linceops.utils.tieneReservaReal
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -99,7 +104,10 @@ fun DetalleScreen(
     ) -> Unit = { _, _, _ -> },
     /** Servicios con la misma referencia de reserva (incluye este), ver serviciosDeLaReserva. */
     serviciosReserva: List<Servicio> = emptyList(),
-    onAbrirServicio: (String) -> Unit = {}
+    onAbrirServicio: (String) -> Unit = {},
+    /** Avisos de cambio sin leer de este servicio (los genera el detector de David). */
+    avisosServicio: List<AvisoCambioEntity> = emptyList(),
+    onAvisoEntendido: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     var mostrarDialogoBitacora by remember { mutableStateOf(false) }
@@ -171,7 +179,20 @@ fun DetalleScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.detalle_final_update, servicio.reservaId),
+                                text = if (servicio.tieneReservaReal()) {
+                                    stringResource(
+                                        R.string.detalle_cabecera,
+                                        servicio.reservaId,
+                                        servicio.id,
+                                        servicio.oficina.name
+                                    )
+                                } else {
+                                    stringResource(
+                                        R.string.detalle_cabecera_sin_reserva,
+                                        servicio.id,
+                                        servicio.oficina.name
+                                    )
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LinceTheme.colors.textSecondary,
                                 fontWeight = FontWeight.Medium,
@@ -211,6 +232,16 @@ fun DetalleScreen(
                     ),
                 verticalArrangement = Arrangement.spacedBy(LinceSpacing.mediumSmall)
             ) {
+                // Banner "Servicio modificado" (componente de David); Entendido lo marca como leído
+                avisosServicio.forEach { aviso ->
+                    BannerCambioServicio(
+                        aviso = aviso,
+                        onEntendido = { onAvisoEntendido(aviso.id) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("detalle_banner_aviso_${aviso.id}")
+                    )
+                }
 
                 LinceSurfaceCard(
                     variant = LinceSurfaceCardVariant.Highlighted,
@@ -437,9 +468,14 @@ fun DetalleScreen(
                     )
                 }
 
-                TarjetaFinal(
+                FilaAcordeon(
+                    titulo = stringResource(R.string.detalle_nomina),
                     icono = Icons.Rounded.Person,
-                    titulo = stringResource(R.string.detalle_nomina)
+                    contador = servicio.pasajeros,
+                    resumen = if (servicio.detallePasajeros.any { it.esDemo }) {
+                        stringResource(R.string.detalle_nomina_demo)
+                    } else null,
+                    etiquetaTest = "detalle_acordeon_pasajeros"
                 ) {
                     LinceSectionHeader(
                         title = stringResource(R.string.detalle_detalle_nominal),
@@ -522,9 +558,11 @@ fun DetalleScreen(
                     onAgregarBitacora = { mostrarDialogoBitacora = true }
                 )
 
-                TarjetaFinal(
+                FilaAcordeon(
+                    titulo = stringResource(R.string.detalle_inclusiones),
                     icono = Icons.Rounded.CheckCircle,
-                    titulo = stringResource(R.string.detalle_inclusiones)
+                    contador = servicio.inclusiones.size,
+                    etiquetaTest = "detalle_acordeon_inclusiones"
                 ) {
                     if (servicio.inclusiones.isEmpty()) {
                         Text(
@@ -557,7 +595,14 @@ fun DetalleScreen(
                         }
                     }
 
-                    LinceDivider()
+                }
+
+                FilaAcordeon(
+                    titulo = stringResource(R.string.detalle_notas),
+                    icono = Icons.Rounded.Info,
+                    resumen = servicio.instrucciones.ifBlank { servicio.observaciones }.ifBlank { null },
+                    etiquetaTest = "detalle_acordeon_notas"
+                ) {
                     FichaDato(
                         etiqueta = stringResource(R.string.detalle_instrucciones),
                         valor = servicio.instrucciones.ifBlank { stringResource(R.string.detalle_sin_instrucciones) },
@@ -782,9 +827,12 @@ private fun TarjetaBitacoraHistorial(
     onAgregarBitacora: () -> Unit
 ) {
     val colors = LinceTheme.colors
-    TarjetaFinal(
+    FilaAcordeon(
+        titulo = stringResource(R.string.detalle_bitacora_titulo),
         icono = Icons.Rounded.Edit,
-        titulo = stringResource(R.string.detalle_bitacora_titulo)
+        contador = bitacoras.size,
+        resumen = bitacoras.maxByOrNull { it.fechaHoraMillis }?.let { "${it.categoria}: ${it.descripcion}" },
+        etiquetaTest = "detalle_acordeon_bitacora"
     ) {
         if (puedeAgregarBitacora) {
             OutlinedButton(

@@ -581,4 +581,12 @@
     <string name="marcaje_paso_precision">GPS accuracy ±%1$d m</string>
     <string name="marcaje_comprobante_titulo">Service completed</string>
     <string name="marcaje_comprobante_horas">Check-in: %1$s · Check-out: %2$s · Duration: %3$s</string>
+
+    <!-- Detail accordions, change banner and compact cards (Amador task) -->
+    <string name="detalle_cabecera">BOOKING #%1$s · ID %2$s · %3$s</string>
+    <string name="detalle_cabecera_sin_reserva">NO BOOKING · ID %1$s · %2$s</string>
+    <string name="detalle_notas">Notes and instructions</string>
+    <string name="acordeon_expandir">Show</string>
+    <string name="acordeon_contraer">Hide</string>
+    <string name="servicios_trayecto">%1$s → %2$s</string>
 </resources>

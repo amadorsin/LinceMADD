@@ -234,6 +234,7 @@ fun AppNavHost(
                     ) {
                         ServiciosScreen(
                             servicios = uiState.servicios,
+                            serviciosModificados = uiState.avisosSinLeer.map { it.servicioId }.toSet(),
                             onVerDetalle = { servicioId ->
                                 servicioEnfocadoId = servicioId
                                 navController.navigate(Destino.Detalle.createRoute(servicioId)) {
@@ -374,7 +375,9 @@ fun AppNavHost(
                                 serviciosReserva = serviciosDeLaReserva(servicio, uiState.serviciosTotales),
                                 onAbrirServicio = { otroId ->
                                     navController.navigate(Destino.Detalle.createRoute(otroId))
-                                }
+                                },
+                                avisosServicio = uiState.avisosSinLeer.filter { it.servicioId == servicio.id },
+                                onAvisoEntendido = { avisoId -> serviceViewModel.marcarAvisoLeido(avisoId) }
                             )
                         } else {
                             DetalleSkeleton()

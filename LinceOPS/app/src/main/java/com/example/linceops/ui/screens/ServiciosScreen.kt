@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,9 +57,7 @@ import com.example.linceops.model.rutaLegible
 import com.example.linceops.model.valorInformado
 import com.example.linceops.ui.components.CampoFecha
 import com.example.linceops.ui.components.EfectoScrollBarraInferior
-import com.example.linceops.ui.components.LinceButton
-import com.example.linceops.ui.components.LinceButtonVariant
-import com.example.linceops.ui.components.LinceDivider
+import com.example.linceops.ui.components.InsigniaServicioModificado
 import com.example.linceops.ui.components.LinceEmptyState
 import com.example.linceops.ui.components.LinceSectionHeader
 import com.example.linceops.ui.components.LinceStatusBadge
@@ -75,6 +76,8 @@ import com.example.linceops.utils.agruparEnBloquesPorReserva
 fun ServiciosScreen(
     servicios: List<Servicio>,
     onVerDetalle: (String) -> Unit = {},
+    /** Ids con aviso de cambio sin leer: su tarjeta muestra la insignia "Modificado". */
+    serviciosModificados: Set<String> = emptySet(),
     filtroEstado: EstadoServicio?,
     filtroFecha: String?,
     onFiltrarPorEstado: (EstadoServicio?) -> Unit,
@@ -180,6 +183,7 @@ fun ServiciosScreen(
                         ServicioItem(
                             servicio = fila.servicio,
                             esEnfocado = fila.servicio.id == servicioEnfocadoId,
+                            modificado = fila.servicio.id in serviciosModificados,
                             onClickDetalle = { onVerDetalle(fila.servicio.id) }
                         )
                     }
@@ -390,23 +394,41 @@ internal fun nombreIdioma(context: Context, idioma: CodigoIdioma): String = when
     CodigoIdioma.FR -> context.getString(R.string.idioma_fr)
 }
 
+/**
+ * Tarjeta compacta de 3 líneas; toda la tarjeta abre el detalle.
+ * Línea 1: título + estado (y "Modificado" si hay un aviso sin leer).
+ * Línea 2: fecha, hora, oficina y pax. Línea 3: pickup → destino.
+ */
 @Composable
 fun ServicioItem(
     servicio: Servicio,
     esEnfocado: Boolean = false,
+    modificado: Boolean = false,
     onClickDetalle: () -> Unit
 ) {
+    val porDefinir = stringResource(R.string.detalle_por_definir)
+    val destino = servicio.dropoff.valorInformado()
+        ?: rutaLegible(servicio.origenDestino, porDefinir)
     Box(
-        modifier = if (esEnfocado) {
-            Modifier
-                .fillMaxWidth()
-                .border(
-                    BorderStroke(1.5.dp, LinceTheme.colors.greenPrimary),
-                    RoundedCornerShape(LinceRadius.large)
-                )
-        } else {
-            Modifier.fillMaxWidth()
-        }
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (esEnfocado) {
+                    Modifier.border(
+                        BorderStroke(1.5.dp, LinceTheme.colors.greenPrimary),
+                        RoundedCornerShape(LinceRadius.large)
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .clip(RoundedCornerShape(LinceRadius.large))
+            .clickable(
+                onClickLabel = stringResource(R.string.servicios_ver_detalle),
+                role = Role.Button,
+                onClick = onClickDetalle
+            )
+            .testTag("servicio_tarjeta_${servicio.id}")
     ) {
         LinceSurfaceCard(
             modifier = if (esEnfocado) Modifier.padding(1.dp) else Modifier,
@@ -415,117 +437,61 @@ fun ServicioItem(
             } else {
                 LinceSurfaceCardVariant.Default
             },
-            contentPadding = LinceSpacing.medium
+            contentPadding = LinceSpacing.mediumSmall
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.small)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)
+            Column(verticalArrangement = Arrangement.spacedBy(LinceSpacing.xSmall)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = servicio.titulo,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         color = LinceTheme.colors.textPrimary,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = if (servicio.statusPL != null) {
-                            "${servicio.oficina.name} · ${servicio.statusPL.name}"
-                        } else {
-                            servicio.oficina.name
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LinceTheme.colors.textSecondary,
-                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
+                    if (modificado) {
+                        InsigniaServicioModificado(
+                            modifier = Modifier.testTag("servicio_modificado_${servicio.id}")
+                        )
+                    }
+                    EstadoBadge(estado = servicio.estado)
                 }
-                Spacer(modifier = Modifier.width(LinceSpacing.small))
-                EstadoBadge(estado = servicio.estado)
-            }
-
-            LinceDivider()
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(LinceSpacing.medium),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
                 MetadataServicio(
                     icono = Icons.Default.DateRange,
-                    texto = stringResource(
-                        R.string.dashboard_fecha_hora_oficina,
-                        servicio.fecha,
-                        servicio.hora,
-                        servicio.oficina
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-                MetadataServicio(
-                    icono = Icons.Default.Person,
-                    texto = if (servicio.capacidadVehiculo > 0) {
-                        stringResource(
-                            R.string.servicios_pax_capacidad,
-                            servicio.pasajeros,
-                            servicio.capacidadVehiculo
+                    texto = buildString {
+                        append(servicio.fecha)
+                        append(" · ")
+                        append(servicio.hora)
+                        append(" · ")
+                        append(servicio.oficina.name)
+                        servicio.statusPL?.let { append(" · ").append(it.name) }
+                        append(" · ")
+                        append(
+                            if (servicio.capacidadVehiculo > 0) {
+                                stringResource(
+                                    R.string.servicios_pax_capacidad,
+                                    servicio.pasajeros,
+                                    servicio.capacidadVehiculo
+                                )
+                            } else {
+                                stringResource(R.string.servicios_pax, servicio.pasajeros)
+                            }
                         )
-                    } else {
-                        stringResource(R.string.servicios_pax, servicio.pasajeros)
-                    },
-                    modifier = Modifier.weight(1f)
+                    }
                 )
-            }
-
-            MetadataServicio(
-                icono = Icons.Default.LocationOn,
-                texto = rutaLegible(servicio.origenDestino, stringResource(R.string.detalle_por_definir))
-            )
-            if (servicio.dropoff.isNotBlank()) {
                 MetadataServicio(
                     icono = Icons.Default.LocationOn,
-                    texto = stringResource(R.string.servicios_dropoff, servicio.dropoff)
+                    texto = stringResource(
+                        R.string.servicios_trayecto,
+                        servicio.pickup.valorInformado() ?: porDefinir,
+                        destino
+                    )
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.servicios_pickup,
-                        servicio.pickup.valorInformado() ?: stringResource(R.string.detalle_por_definir)
-                    ),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = LinceTheme.colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(LinceSpacing.small))
-                Text(
-                    text = servicio.vehiculo.valorInformado() ?: stringResource(R.string.dato_por_informar),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = LinceTheme.colors.greenDark,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            LinceButton(
-                text = stringResource(R.string.servicios_ver_detalle),
-                onClick = onClickDetalle,
-                variant = LinceButtonVariant.Outline,
-                fullWidth = true
-            )
             }
         }
     }
@@ -552,7 +518,7 @@ private fun MetadataServicio(
             text = texto,
             style = MaterialTheme.typography.bodySmall,
             color = LinceTheme.colors.textSecondary,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
     }
