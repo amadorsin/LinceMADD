@@ -61,6 +61,7 @@ import com.example.linceops.ui.components.LinceStatusTone
 import com.example.linceops.ui.components.LinceSurfaceCard
 import com.example.linceops.ui.components.LinceSurfaceCardVariant
 import com.example.linceops.ui.components.LinceUserAvatar
+import com.example.linceops.ui.components.TarjetaReservaServicios
 import com.example.linceops.ui.components.VueloDialog
 import com.example.linceops.ui.theme.*
 import com.example.linceops.utils.EmailAvisoHelper
@@ -95,7 +96,10 @@ fun DetalleScreen(
         destinatario: String,
         asunto: String,
         resumen: String
-    ) -> Unit = { _, _, _ -> }
+    ) -> Unit = { _, _, _ -> },
+    /** Servicios con la misma referencia de reserva (incluye este), ver serviciosDeLaReserva. */
+    serviciosReserva: List<Servicio> = emptyList(),
+    onAbrirServicio: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     var mostrarDialogoBitacora by remember { mutableStateOf(false) }
@@ -419,6 +423,17 @@ fun DetalleScreen(
                         } ?: stringResource(R.string.detalle_no_especificado),
                         modifier = Modifier.fillMaxWidth(),
                         icono = Icons.Rounded.Face
+                    )
+                }
+
+                // Servicios de la misma reserva (solo si hay 2 o más)
+                if (serviciosReserva.size >= 2) {
+                    TarjetaReservaServicios(
+                        reservaId = servicio.reservaId,
+                        servicioActualId = servicio.id,
+                        servicios = serviciosReserva,
+                        nombresPorId = nombresPorId,
+                        onAbrirServicio = onAbrirServicio
                     )
                 }
 

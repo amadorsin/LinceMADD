@@ -560,4 +560,13 @@
     <string name="informe_et_retrasado">delayed</string>
     <string name="informe_et_a_tiempo">on time</string>
     <string name="informe_et_texto">Report</string>
+
+    <!-- Services grouped by booking (Amador task) -->
+    <string name="servicios_reserva_encabezado">Booking #%1$s · %2$d services</string>
+    <string name="detalle_reserva_titulo">Booking services</string>
+    <string name="detalle_reserva_resumen">Booking #%1$s · %2$d services · %3$d passengers</string>
+    <string name="detalle_reserva_este">This service</string>
+    <string name="detalle_reserva_equipo">Driver: %1$s · Guide: %2$s · %3$d pax</string>
+    <string name="detalle_reserva_sin_asignar">Unassigned</string>
+    <string name="detalle_reserva_nota">Services in a booking share passengers: the total is the highest count, not the sum. Tap another service to see its details.</string>
 </resources>

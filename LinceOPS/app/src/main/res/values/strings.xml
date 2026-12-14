@@ -556,4 +556,13 @@
     <string name="informe_et_retrasado">retrasado</string>
     <string name="informe_et_a_tiempo">a tiempo</string>
     <string name="informe_et_texto">Informe</string>
+
+    <!-- Servicios agrupados por reserva (tarea Amador) -->
+    <string name="servicios_reserva_encabezado">Reserva #%1$s · %2$d servicios</string>
+    <string name="detalle_reserva_titulo">Servicios de la reserva</string>
+    <string name="detalle_reserva_resumen">Reserva #%1$s · %2$d servicios · %3$d pasajeros</string>
+    <string name="detalle_reserva_este">Este servicio</string>
+    <string name="detalle_reserva_equipo">Conductor: %1$s · Guía: %2$s · %3$d pax</string>
+    <string name="detalle_reserva_sin_asignar">Sin asignar</string>
+    <string name="detalle_reserva_nota">Los servicios de una reserva comparten pasajeros: el total es el mayor, no la suma. Toca otro servicio para ver su detalle.</string>
 </resources>

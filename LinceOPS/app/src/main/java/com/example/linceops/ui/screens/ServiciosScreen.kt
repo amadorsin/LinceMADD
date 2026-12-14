@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +68,8 @@ import com.example.linceops.ui.components.esFechaCompleta
 import com.example.linceops.ui.theme.LinceSpacing
 import com.example.linceops.ui.theme.LinceRadius
 import com.example.linceops.ui.theme.LinceTheme
+import com.example.linceops.utils.BloqueServicios
+import com.example.linceops.utils.agruparEnBloquesPorReserva
 
 @Composable
 fun ServiciosScreen(
@@ -100,11 +103,25 @@ fun ServiciosScreen(
         }
     }
 
-    LaunchedEffect(servicioEnfocadoId, abrirDetallePendienteId, servicios) {
+    // Servicios de una misma reserva (2 o más) van juntos bajo un encabezado
+    val bloques = remember(servicios) { agruparEnBloquesPorReserva(servicios) }
+    val filas = remember(bloques) {
+        bloques.flatMap { bloque ->
+            if (bloque.reservaId != null) {
+                listOf<FilaServicios>(FilaServicios.Encabezado(bloque)) +
+                        bloque.servicios.map { FilaServicios.Tarjeta(it, agrupada = true) }
+            } else {
+                bloque.servicios.map { FilaServicios.Tarjeta(it, agrupada = false) }
+            }
+        }
+    }
+
+    LaunchedEffect(servicioEnfocadoId, abrirDetallePendienteId, filas) {
         val idObjetivo = abrirDetallePendienteId ?: servicioEnfocadoId
         if (idObjetivo != null) {
-            val indice = servicios.indexOfFirst { it.id == idObjetivo }
+            val indice = filas.indexOfFirst { it is FilaServicios.Tarjeta && it.servicio.id == idObjetivo }
             if (indice >= 0) {
+                // +2: encabezado de la pantalla y filtros
                 listState.scrollToItem(indice + 2)
                 if (abrirDetallePendienteId == idObjetivo) {
                     onDetallePendienteAbierto(idObjetivo)
@@ -149,18 +166,76 @@ fun ServiciosScreen(
             }
         } else {
             items(
-                items = servicios,
-                key = { it.id }
-            ) { servicio ->
-                Box(modifier = Modifier.padding(horizontal = LinceSpacing.medium)) {
-                    ServicioItem(
-                        servicio = servicio,
-                        esEnfocado = servicio.id == servicioEnfocadoId,
-                        onClickDetalle = { onVerDetalle(servicio.id) }
-                    )
+                items = filas,
+                key = { it.clave }
+            ) { fila ->
+                when (fila) {
+                    is FilaServicios.Encabezado -> EncabezadoReserva(bloque = fila.bloque)
+                    is FilaServicios.Tarjeta -> Box(
+                        modifier = Modifier.padding(
+                            start = if (fila.agrupada) LinceSpacing.xxLarge else LinceSpacing.medium,
+                            end = LinceSpacing.medium
+                        )
+                    ) {
+                        ServicioItem(
+                            servicio = fila.servicio,
+                            esEnfocado = fila.servicio.id == servicioEnfocadoId,
+                            onClickDetalle = { onVerDetalle(fila.servicio.id) }
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/** Fila de la lista: encabezado de reserva o tarjeta de servicio. */
+private sealed interface FilaServicios {
+    val clave: String
+
+    data class Encabezado(val bloque: BloqueServicios) : FilaServicios {
+        override val clave: String = "reserva-${bloque.reservaId}"
+    }
+
+    data class Tarjeta(val servicio: Servicio, val agrupada: Boolean) : FilaServicios {
+        override val clave: String = servicio.id
+    }
+}
+
+@Composable
+private fun EncabezadoReserva(bloque: BloqueServicios) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = LinceSpacing.medium)
+            .padding(top = LinceSpacing.small)
+            .testTag("servicios_encabezado_reserva_${bloque.reservaId}"),
+        horizontalArrangement = Arrangement.spacedBy(LinceSpacing.small),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        androidx.compose.material3.Icon(
+            imageVector = Icons.Default.DateRange,
+            contentDescription = null,
+            tint = LinceTheme.colors.greenPrimary,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = stringResource(
+                R.string.servicios_reserva_encabezado,
+                bloque.reservaId.orEmpty(),
+                bloque.servicios.size
+            ),
+            style = MaterialTheme.typography.titleSmall,
+            color = LinceTheme.colors.textPrimary,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        LinceStatusBadge(
+            text = stringResource(R.string.servicios_pax, bloque.pasajerosReserva),
+            tone = LinceStatusTone.Neutral
+        )
     }
 }
 

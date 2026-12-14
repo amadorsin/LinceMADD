@@ -32,6 +32,7 @@ import com.example.linceops.ui.components.DetalleSkeleton
 import com.example.linceops.ui.components.NotificacionFlotante
 import com.example.linceops.ui.screens.*
 import com.example.linceops.utils.isInternetAvailable
+import com.example.linceops.utils.serviciosDeLaReserva
 import com.example.linceops.viewmodel.ServiceViewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -369,6 +370,10 @@ fun AppNavHost(
                                         asunto = asunto,
                                         resumen = resumen
                                     )
+                                },
+                                serviciosReserva = serviciosDeLaReserva(servicio, uiState.serviciosTotales),
+                                onAbrirServicio = { otroId ->
+                                    navController.navigate(Destino.Detalle.createRoute(otroId))
                                 }
                             )
                         } else {
