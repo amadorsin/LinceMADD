@@ -75,16 +75,28 @@ fun AppNavHost(
     var servicioEnfocadoId by rememberSaveable { mutableStateOf<String?>(null) }
     var abrirDetallePendienteId by rememberSaveable { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(uiState.mensaje, uiState.error) {
-        val texto = uiState.mensaje ?: uiState.error
-        if (texto != null) {
-            if (uiState.error != null && rutaActual?.startsWith("marcaje") == true) {
-                errorMarcajeOnline = uiState.error
-            } else if (uiState.mensaje != null) {
+    LaunchedEffect(uiState.mensaje, uiState.error, uiState.mensajeRes, uiState.errorRes) {
+        // Los textos traducibles llegan como id de strings.xml y se convierten aquí (ES o EN)
+        val mensaje = uiState.mensaje ?: uiState.mensajeRes?.let { id ->
+            uiState.mensajeArg?.let { context.getString(id, it) } ?: context.getString(id)
+        }
+        val error = uiState.error ?: uiState.errorRes?.let { context.getString(it) }
+        val texto = mensaje ?: error
+        if (texto != null && mensaje == null && error != null &&
+            rutaActual?.startsWith("marcaje") == true
+        ) {
+            // En Marcaje el error ya se ve en el recuadro rojo de la pantalla:
+            // no se repite en el aviso flotante.
+            errorMarcajeOnline = error
+            serviceViewModel.limpiarMensajes()
+        } else if (texto != null) {
+            if (error != null && rutaActual?.startsWith("marcaje") == true) {
+                errorMarcajeOnline = error
+            } else if (mensaje != null) {
                 errorMarcajeOnline = null
             }
             avisoTexto = texto
-            avisoError = uiState.error != null
+            avisoError = error != null
             avisoVisible = true
             avisoId += 1
             serviceViewModel.limpiarMensajes()
@@ -188,6 +200,17 @@ fun AppNavHost(
                                 }
                                 servicioEnfocadoId = servicioId
                                 abrirDetallePendienteId = servicioId
+                                barraVisible = true
+                                navController.navigate(Destino.Feed.ruta) {
+                                    popUpTo(navController.graph.startDestinationId) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onVerServicios = { estado ->
+                                serviceViewModel.verServiciosDesdeDashboard(estado)
                                 barraVisible = true
                                 navController.navigate(Destino.Feed.ruta) {
                                     popUpTo(navController.graph.startDestinationId) {

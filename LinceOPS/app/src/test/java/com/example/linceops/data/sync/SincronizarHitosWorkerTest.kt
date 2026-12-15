@@ -140,6 +140,22 @@ class SincronizarHitosWorkerTest {
     }
 
     @Test
+    fun error400ConCodigoConocidoGuardaElCodigoParaTraducirlo() = runBlocking {
+        val hito = hito()
+        val hitoDao = FakeHitoPendienteDao().apply { insertarOActualizar(hito) }
+
+        sincronizarHitosPendientes(
+            pendientes = listOf(hito),
+            dao = hitoDao,
+            servicioDao = FakeServicioDao()
+        ) {
+            respuestaError(400, "Estás fuera de la geocerca permitida.", codigoError = "FUERA_DE_GEOCERCA")
+        }
+
+        assertEquals("FUERA_DE_GEOCERCA", hitoDao.estado.value.single().ultimoError)
+    }
+
+    @Test
     fun error400DeCheckOutRevierteSalidaYConservaCheckIn() = runBlocking {
         val hito = hito("CHECK_OUT")
         val hitoDao = FakeHitoPendienteDao().apply { insertarOActualizar(hito) }

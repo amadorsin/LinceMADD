@@ -830,6 +830,7 @@ class ServiceRepositoryTest {
         )
         assertTrue(rechazado.isFailure)
         assertEquals("Fuera de geocerca", rechazado.exceptionOrNull()?.message)
+        assertTrue(rechazado.exceptionOrNull() is MarcajeRechazadoException)
         assertTrue(hitoDao.estado.value.isEmpty())
 
         backend.respuestaRegistrarMarcaje = { _, _, _, _ -> respuestaError(500) }
@@ -995,6 +996,22 @@ class ServiceRepositoryTest {
         assertEquals("LA-456", dao.snapshot().single().infoVuelo?.codigoVuelo)
         assertEquals("10:30", dao.snapshot().single().infoVuelo?.horaActualizada)
         assertNull(dao.snapshot().single().infoVuelo?.motivoRetraso)
+    }
+    @Test
+    fun actualizarVuelo_mantieneDemoSoloSiNoCambiaElCodigo() = runBlocking {
+        dao.guardarServicio(
+            servicio().copy(
+                conductorId = "20",
+                infoVuelo = InfoVuelo("LA-123", "09:00", esDemo = true)
+            )
+        )
+        val conductor = Conductor("20", "Matías Soto", "driver@linceops.cl", "A2")
+
+        repository.actualizarVuelo("100", conductor, "10:00", retrasado = true, motivoRetraso = "Clima")
+        assertTrue(dao.snapshot().single().infoVuelo!!.esDemo)
+
+        repository.actualizarVuelo("100", conductor, "10:30", retrasado = false, codigoVuelo = "JA-777")
+        assertFalse(dao.snapshot().single().infoVuelo!!.esDemo)
     }
 
     @Test

@@ -17,6 +17,8 @@ import com.example.linceops.model.TipoVehiculo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 
 class ConvertersTest {
 
@@ -115,6 +117,49 @@ class ConvertersTest {
             Pasajero("John Smith", "EN", "Silla de ruedas")
         )
         assertEquals(original, converters.toPasajeroList(converters.fromPasajeroList(original)))
+    }
+    @Test
+    fun listaPasajeros_conservaMarcaDemo() {
+        val original = listOf(
+            Pasajero("Ana Pérez", "ES", esDemo = false),
+            Pasajero("Lucas Morales", "EN", esDemo = true)
+        )
+        assertEquals(original, converters.toPasajeroList(converters.fromPasajeroList(original)))
+    }
+
+    @Test
+    fun listaPasajeros_jsonAntiguoSinEsDemo_seLeeComoDemo() {
+        // JSON guardado antes de existir el campo: Gson lo dejaría en false.
+        val jsonAntiguo = """[{"nombre":"Lucas Morales","idioma":"Español",""" +
+                """"requerimientos":"Sin requerimientos especiales"}]"""
+
+        val pasajeros = converters.toPasajeroList(jsonAntiguo)
+
+        assertEquals("Lucas Morales", pasajeros.single().nombre)
+        assertTrue(pasajeros.single().esDemo)
+    }
+
+    @Test
+    fun listaPasajeros_jsonConEsDemoFalse_respetaValorGuardado() {
+        val json = """[{"nombre":"Ana Pérez","idioma":"ES","esDemo":false}]"""
+        assertFalse(converters.toPasajeroList(json).single().esDemo)
+    }
+
+    @Test
+    fun infoVuelo_jsonAntiguoSinEsDemo_seLeeComoDemo() {
+        val jsonAntiguo = """{"codigoVuelo":"LA-321","horaOriginal":"09:00",""" +
+                """"horaActualizada":"09:00","retrasado":false}"""
+
+        val vuelo = converters.toInfoVuelo(jsonAntiguo)!!
+
+        assertEquals("LA-321", vuelo.codigoVuelo)
+        assertTrue(vuelo.esDemo)
+    }
+
+    @Test
+    fun infoVuelo_conservaMarcaDemoFalse() {
+        val original = InfoVuelo("LA-900", "08:00", esDemo = false)
+        assertEquals(original, converters.toInfoVuelo(converters.fromInfoVuelo(original)))
     }
 
     @Test

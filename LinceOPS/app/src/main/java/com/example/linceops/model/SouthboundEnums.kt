@@ -1,5 +1,6 @@
 package com.example.linceops.model
 
+/** [nombre] es el nombre propio de la ciudad: no se traduce (igual en ES y EN). */
 enum class CodigoOficina(val nombre: String) {
     SCL("Santiago"),
     PUX("Puerto Varas"),
@@ -11,23 +12,49 @@ enum class CodigoOficina(val nombre: String) {
     }
 }
 
-enum class CodigoIdioma(val nombre: String) {
-    ES("Español"),
-    EN("Inglés"),
-    PT("Portugués"),
-    DE("Alemán"),
-    FR("Francés");
+/**
+ * Solo códigos: el nombre visible ("Español" / "Spanish") lo pone la pantalla con
+ * nombreIdioma() y strings.xml, según el idioma del teléfono.
+ */
+enum class CodigoIdioma {
+    ES,
+    EN,
+    PT,
+    DE,
+    FR;
 
     companion object {
         fun fromApi(valor: String?): CodigoIdioma? =
             entries.firstOrNull { it.name.equals(valor, ignoreCase = true) }
+
+        /**
+         * Nombres en español que guardaban las versiones anteriores en Pasajero.idioma.
+         * Se usan solo para LEER datos antiguos de Room, nunca para mostrar.
+         */
+        private val NOMBRES_ANTIGUOS = mapOf(
+            "español" to ES, "espanol" to ES,
+            "inglés" to EN, "ingles" to EN,
+            "portugués" to PT, "portugues" to PT,
+            "alemán" to DE, "aleman" to DE,
+            "francés" to FR, "frances" to FR
+        )
+
+        /**
+         * Lee el idioma guardado de un pasajero: hoy es el código ("EN"); en datos
+         * antiguos puede ser el nombre en español ("Inglés"). Devuelve null si no se reconoce.
+         */
+        fun desdeGuardado(valor: String?): CodigoIdioma? {
+            val limpio = valor?.trim() ?: return null
+            return fromApi(limpio) ?: NOMBRES_ANTIGUOS[limpio.lowercase()]
+        }
     }
 }
 
-enum class TipoServicio(val srv: CodigoSrv, val etiqueta: String) {
-    TRANSFER(CodigoSrv.TR, "Transfer"),
-    GUIDED_SERVICE(CodigoSrv.GS, "Servicio Guiado"),
-    EXCURSION(CodigoSrv.EX, "Excursión");
+/** El nombre visible lo resuelve nombreTipo() con strings.xml. */
+enum class TipoServicio(val srv: CodigoSrv) {
+    TRANSFER(CodigoSrv.TR),
+    GUIDED_SERVICE(CodigoSrv.GS),
+    EXCURSION(CodigoSrv.EX);
 
     companion object {
         fun fromApi(valor: String?): TipoServicio =
@@ -35,10 +62,10 @@ enum class TipoServicio(val srv: CodigoSrv, val etiqueta: String) {
     }
 }
 
-enum class CodigoSrv(val descripcion: String) {
-    TR("Transfer"),
-    GS("Guided Service"),
-    EX("Excursion");
+enum class CodigoSrv {
+    TR,
+    GS,
+    EX;
 
     companion object {
         fun fromApi(valor: String?): CodigoSrv =
@@ -47,11 +74,11 @@ enum class CodigoSrv(val descripcion: String) {
 }
 
 /** SrvStatus y BkgStatus en Tourplan */
-enum class EstadoTourplan(val descripcion: String) {
-    CF("Confirmado"),
-    RQ("En solicitud"),
-    WL("Lista de espera"),
-    XX("Cancelado");
+enum class EstadoTourplan {
+    CF, // Confirmado
+    RQ, // En solicitud
+    WL, // Lista de espera
+    XX; // Cancelado
 
     companion object {
         fun fromApi(valor: String?): EstadoTourplan =
@@ -60,11 +87,11 @@ enum class EstadoTourplan(val descripcion: String) {
 }
 
 /** StatusPL de asignación del staff en Southbound */
-enum class StatusPL(val descripcion: String) {
-    CF("Confirmado"),
-    RQ("En solicitud"),
-    DL("Eliminado"),
-    CX("Cancelado");
+enum class StatusPL {
+    CF, // Confirmado
+    RQ, // En solicitud
+    DL, // Eliminado
+    CX; // Cancelado
 
     companion object {
         fun fromApi(valor: String?): StatusPL? =
@@ -72,11 +99,12 @@ enum class StatusPL(val descripcion: String) {
     }
 }
 
-enum class TipoVehiculo(val etiqueta: String) {
-    SEDAN("Sedán"),
-    VAN("Van"),
-    MINIBUS("Minibús"),
-    BUS("Bus");
+/** El nombre visible lo resuelve nombreTipoVehiculo() con strings.xml. */
+enum class TipoVehiculo {
+    SEDAN,
+    VAN,
+    MINIBUS,
+    BUS;
 
     companion object {
         fun fromApi(valor: String?): TipoVehiculo? =

@@ -27,6 +27,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 
 class ServicioMappersTest {
 
@@ -67,13 +69,13 @@ class ServicioMappersTest {
     @Test
     fun titulo_fallbackConCodigo() {
         val entidad = dto(id = 77, codigo = "TR-77").aEntidadLocal(null)
-        assertEquals("Servicio TR-77", entidad.titulo)
+        assertEquals("TR-77", entidad.titulo)
     }
 
     @Test
     fun titulo_fallbackConId() {
         val entidad = dto(id = 77, codigo = null).aEntidadLocal(null)
-        assertEquals("Servicio 77", entidad.titulo)
+        assertEquals("77", entidad.titulo)
     }
 
     @Test
@@ -142,17 +144,32 @@ class ServicioMappersTest {
     }
 
     @Test
+    fun pickupNulo_conservaRellenoAntiguoParaNoGenerarAvisoFalso() {
+        val guardado = dto(id = 6).aEntidadLocal(null).copy(pickup = "Por definir")
+        val resincronizado = dto(id = 6).aEntidadLocal(guardado)
+        assertEquals("Por definir", resincronizado.pickup)
+    }
+
+    @Test
+    fun pickupNulo_noConservaUnPickupReal() {
+        val guardado = dto(id = 7).aEntidadLocal(null).copy(pickup = "Hotel Plaza")
+        val resincronizado = dto(id = 7).aEntidadLocal(guardado)
+        assertEquals("", resincronizado.pickup)
+    }
+
+    @Test
     fun valoresPorDefecto_camposNulos() {
         val entidad = dto(id = 5).aEntidadLocal(null)
 
         assertEquals("5", entidad.id)
-        assertEquals("Por definir -> Por definir", entidad.origenDestino)
-        assertEquals("Por definir", entidad.pickup)
+        // Sin datos se guarda vacío; la pantalla muestra "Por definir" / "To be defined".
+        assertEquals(" -> ", entidad.origenDestino)
+        assertEquals("", entidad.pickup)
         assertEquals("", entidad.dropoff)
         assertEquals(1, entidad.pasajeros)
-        assertEquals("Sin Agencia", entidad.agencia)
-        assertEquals("Sin hotel", entidad.hotel)
-        assertEquals("Por informar", entidad.vehiculo)
+        assertEquals("", entidad.agencia)
+        assertEquals("", entidad.hotel)
+        assertEquals("", entidad.vehiculo)
         assertEquals(0, entidad.capacidadVehiculo)
         assertEquals(CodigoOficina.SCL, entidad.oficina)
         assertEquals(CodigoSrv.TR, entidad.srv)
@@ -236,7 +253,8 @@ class ServicioMappersTest {
 
         assertEquals(4, primeraCarga.detallePasajeros.size)
         assertEquals(primeraCarga.detallePasajeros, resincronizacion.detallePasajeros)
-        assertTrue(primeraCarga.detallePasajeros.all { it.idioma == CodigoIdioma.EN.nombre })
+        // Se guarda el código, no el nombre en español
+        assertTrue(primeraCarga.detallePasajeros.all { it.idioma == "EN" })
     }
 
     @Test
@@ -286,5 +304,51 @@ class ServicioMappersTest {
         assertEquals(bitacoras, actualizado.bitacoras)
         assertEquals(vuelo, actualizado.infoVuelo)
         assertEquals(avisos, actualizado.avisosCorreo)
+    }
+
+    @Test
+    fun pasajerosGenerados_quedanMarcadosComoDemo() {
+        val entidad = dto(id = 55).copy(pax = PaxDto(total = 3)).aEntidadLocal(null)
+
+        assertEquals(3, entidad.detallePasajeros.size)
+        assertTrue(entidad.detallePasajeros.all { it.esDemo })
+    }
+
+    @Test
+    fun vueloGeneradoEnServicioDeAeropuerto_quedaMarcadoComoDemo() {
+        val entidad = dto(id = 56, descripcion = "Traslado Aeropuerto").aEntidadLocal(null)
+
+        val vuelo = entidad.infoVuelo
+        assertNotNull(vuelo)
+        assertTrue(vuelo!!.esDemo)
+    }
+
+    @Test
+    fun servicioSinAeropuerto_noGeneraVueloDemo() {
+        val entidad = dto(id = 57, descripcion = "City Tour Frutillar").aEntidadLocal(null)
+        assertNull(entidad.infoVuelo)
+    }
+
+    @Test
+    fun servicioExistente_conservaMarcaDemoDeDatosLocales() {
+        val pasajeroReal = Pasajero("Ana Pérez", "ES", esDemo = false)
+        val vueloReal = InfoVuelo("LA-800", "09:00", esDemo = false)
+        val existente = Servicio(
+            id = "1",
+            titulo = "Servicio local",
+            origenDestino = "Hotel -> Aeropuerto",
+            fecha = "2026-11-20",
+            hora = "09:00",
+            pickup = "Hotel",
+            estado = EstadoServicio.CONFIRMADO,
+            pasajeros = 1,
+            detallePasajeros = listOf(pasajeroReal),
+            infoVuelo = vueloReal
+        )
+
+        val actualizado = dto(descripcion = "Traslado Aeropuerto").aEntidadLocal(existente)
+
+        assertFalse(actualizado.detallePasajeros.single().esDemo)
+        assertFalse(actualizado.infoVuelo!!.esDemo)
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.linceops.R
+import com.example.linceops.utils.textoRechazoMarcaje
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.Servicio
 import com.example.linceops.network.dto.GeocercaDto
@@ -387,9 +388,9 @@ fun MarcajeScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = when {
-                                sincronizandoOffline -> "Sincronizando con el servidor..."
-                                esError -> "Error al sincronizar hito offline"
-                                else -> "Cola Offline: $hitosPendientesSync hito(s) pendiente(s)"
+                                sincronizandoOffline -> stringResource(R.string.marcaje_sync_enviando)
+                                esError -> stringResource(R.string.marcaje_sync_error)
+                                else -> stringResource(R.string.marcaje_sync_cola, hitosPendientesSync)
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = if (esError) {
@@ -401,7 +402,10 @@ fun MarcajeScreen(
                         )
                         Text(
                             text = errorSyncOffline
-                                ?: "Se enviarán automáticamente al recuperar conexión.",
+                                ?.let { error ->
+                                    textoRechazoMarcaje(error)?.let { stringResource(it) } ?: error
+                                }
+                                ?: stringResource(R.string.marcaje_sync_auto),
                             style = MaterialTheme.typography.bodySmall,
                             color = LinceTheme.colors.textSecondary
                         )
@@ -412,7 +416,7 @@ fun MarcajeScreen(
                             onClick = onDescartarErrorSync,
                             modifier = Modifier.testTag("marcaje_btn_cerrar_error_sync")
                         ) {
-                            Text("Cerrar", color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.accion_cerrar), color = MaterialTheme.colorScheme.error)
                         }
                     } else if (!sincronizandoOffline) {
                         TextButton(
@@ -420,7 +424,7 @@ fun MarcajeScreen(
                             modifier = Modifier.testTag("marcaje_btn_reintentar_sync")
                         ) {
                             Text(
-                                "Reintentar",
+                                stringResource(R.string.marcaje_reintentar),
                                 color = LinceTheme.colors.greenPrimary,
                                 fontWeight = FontWeight.Bold
                             )
@@ -445,7 +449,7 @@ fun MarcajeScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Marcaje rechazado",
+                            text = stringResource(R.string.marcaje_rechazado),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.Bold
@@ -458,7 +462,7 @@ fun MarcajeScreen(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     TextButton(onClick = onDescartarErrorOnline) {
-                        Text("Cerrar", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.accion_cerrar), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }

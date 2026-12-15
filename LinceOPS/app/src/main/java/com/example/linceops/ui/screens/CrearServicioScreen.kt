@@ -656,7 +656,7 @@ fun CrearServicioScreen(
                     )
                     LinceDivider()
                     Text(
-                        text = "CONDUCTOR ASIGNADO",
+                        text = stringResource(R.string.crear_conductor_asignado),
                         style = MaterialTheme.typography.labelSmall,
                         color = LinceTheme.colors.textSecondary,
                         fontWeight = FontWeight.Bold,
@@ -670,7 +670,7 @@ fun CrearServicioScreen(
                             FilterChip(
                                 selected = conductorIdSeleccionado == null,
                                 onClick = { conductorIdSeleccionado = null },
-                                label = { Text("Sin conductor") },
+                                label = { Text(stringResource(R.string.crear_sin_conductor)) },
                                 shape = RoundedCornerShape(50),
                                 colors = filterChipColors()
                             )
@@ -687,7 +687,7 @@ fun CrearServicioScreen(
                     }
 
                     Text(
-                        text = "GUÍA ASIGNADO",
+                        text = stringResource(R.string.crear_guia_asignado),
                         style = MaterialTheme.typography.labelSmall,
                         color = LinceTheme.colors.textSecondary,
                         fontWeight = FontWeight.Bold,
@@ -701,7 +701,7 @@ fun CrearServicioScreen(
                             FilterChip(
                                 selected = guiaIdSeleccionado == null,
                                 onClick = { guiaIdSeleccionado = null },
-                                label = { Text("Sin guía") },
+                                label = { Text(stringResource(R.string.crear_sin_guia)) },
                                 shape = RoundedCornerShape(50),
                                 colors = filterChipColors()
                             )
@@ -724,13 +724,13 @@ fun CrearServicioScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Confirmar inmediatamente",
+                                text = stringResource(R.string.crear_confirmar_inmediato),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = LinceTheme.colors.textPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Queda listo para marcaje (si no, queda Pendiente)",
+                                text = stringResource(R.string.crear_confirmar_inmediato_desc),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LinceTheme.colors.textSecondary
                             )
@@ -798,7 +798,7 @@ fun CrearServicioScreen(
                                 pasajeros,
                                 origenNombre.trim(),
                                 destinoNombre.trim(),
-                                vehiculoContingencia.trim().ifBlank { "Unidad asignada" },
+                                vehiculoContingencia.trim(),
                                 conductorIdSeleccionado,
                                 guiaIdSeleccionado,
                                 motivoContingencia.trim(),
