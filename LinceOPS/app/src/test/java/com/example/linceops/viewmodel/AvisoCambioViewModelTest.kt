@@ -61,4 +61,36 @@ class AvisoCambioViewModelTest {
         esperar { viewModel.uiState.value.avisosSinLeer.isEmpty() }
         assertTrue(viewModel.uiState.value.avisosSinLeer.isEmpty())
     }
+
+    @Test
+    fun avisosSinLeerSeMantienenAlCerrarSesionYVolverAEntrar() = runBlocking {
+        val dao = FakeServicioDao()
+        val avisoDao = FakeAvisoCambioDao()
+        avisoDao.insertar(
+            AvisoCambioEntity(
+                servicioId = "100",
+                resumen = "CONDUCTOR: Juan→Pedro",
+                creadoEnMillis = 20L
+            )
+        )
+        val repository = ServiceRepository(
+            dao = dao,
+            backendApi = FakeBackendApi(),
+            southboundApi = FakeSouthboundApi(),
+            avisoCambioDao = avisoDao
+        )
+        val viewModel = ServiceViewModel(
+            dao = dao,
+            avisoCambioDao = avisoDao,
+            repository = repository
+        )
+
+        esperar { viewModel.uiState.value.avisosSinLeer.size == 1 }
+
+        viewModel.cerrarSesion()
+
+        assertEquals(null, viewModel.uiState.value.usuarioLogueado)
+        assertEquals(1, viewModel.uiState.value.avisosSinLeer.size)
+        assertEquals("100", viewModel.uiState.value.avisosSinLeer.single().servicioId)
+    }
 }
