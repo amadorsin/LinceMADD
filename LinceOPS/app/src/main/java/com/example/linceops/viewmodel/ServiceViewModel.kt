@@ -8,6 +8,7 @@ import com.example.linceops.data.local.EstadoSyncHito
 import com.example.linceops.data.local.HitoPendienteDao
 import com.example.linceops.data.local.ServicioDao
 import com.example.linceops.model.EstadoServicio
+import com.example.linceops.model.InformeCierre
 import com.example.linceops.model.RolUsuario
 import com.example.linceops.model.Servicio
 import com.example.linceops.model.TipoServicio
@@ -500,6 +501,50 @@ class ServiceViewModel(
 
     fun registrarCheckOut(id: String, latitud: Double, longitud: Double, hayInternet: Boolean = true) =
         cambiarEstadoServicio(id, EstadoServicio.FINALIZADO, latitud = latitud, longitud = longitud, hayInternet = hayInternet)
+
+    /**
+     * Check-out con informe de cierre. Orden: primero se guarda el informe en la bitácora
+     * y recién después se registra el marcaje, así un rechazo del servidor no pierde el texto.
+     * Se hace en secuencia (no en paralelo) porque ambas operaciones reescriben el mismo servicio en Room.
+     */
+    fun registrarCheckOutConInforme(
+        id: String,
+        latitud: Double,
+        longitud: Double,
+        informe: String,
+        hayInternet: Boolean = true
+    ) {
+        val usuario = _uiState.value.usuarioLogueado
+        if (usuario == null) {
+            _uiState.value = _uiState.value.copy(error = "Primero debes iniciar sesión.", mensaje = null)
+            return
+        }
+        viewModelScope.launch {
+            repository.registrarBitacora(
+                servicioId = id,
+                usuario = usuario,
+                categoria = InformeCierre.CATEGORIA,
+                descripcion = informe
+            ).fold(
+                onSuccess = {
+                    cambiarEstadoServicio(
+                        id,
+                        EstadoServicio.FINALIZADO,
+                        latitud = latitud,
+                        longitud = longitud,
+                        hayInternet = hayInternet
+                    )
+                },
+                onFailure = {
+                    _uiState.value = _uiState.value.copy(
+                        error = it.message,
+                        errorRes = if (it.message == null) R.string.marcaje_error_guardar else null,
+                        mensaje = null
+                    )
+                }
+            )
+        }
+    }
 
     fun reasignarServicio(servicioId: String) {
         val usuario = _uiState.value.usuarioLogueado

@@ -511,7 +511,6 @@
     <string name="crear_confirmar_inmediato_desc">Ready for check-in right away (otherwise it stays Pending)</string>
     <string name="marcaje_sync_enviando">Syncing with the server…</string>
     <string name="marcaje_sync_error">Error syncing offline check-in</string>
-    <string name="marcaje_sync_cola">Offline queue: %1$d pending check-in(s)</string>
     <string name="marcaje_sync_auto">They will be sent automatically when the connection is back.</string>
     <string name="marcaje_reintentar">Retry</string>
     <string name="marcaje_rechazado">Check-in rejected</string>
@@ -528,4 +527,66 @@
     <string name="marcaje_error_guardar">The change could not be saved.</string>
     <string name="marcaje_rechazo_geocerca">You are outside the allowed geofence. Move closer to the pickup point.</string>
     <string name="marcaje_rechazo_horario">Check-in outside the allowed time. You must arrive at least 15 minutes early.</string>
+
+    <!-- Closing report on check-out (Amador task) -->
+    <string name="informe_titulo">Closing report</string>
+    <string name="informe_subtitulo">Review the service data and describe how it went before closing.</string>
+    <string name="informe_datos_automaticos">SERVICE DATA</string>
+    <string name="informe_plantillas">QUICK PHRASES</string>
+    <string name="informe_plantilla_sin_incidentes">No incidents</string>
+    <string name="informe_plantilla_pickup">Pickup without issues</string>
+    <string name="informe_plantilla_llegada">Normal arrival at destination</string>
+    <string name="informe_plantilla_trafico">Delay due to traffic</string>
+    <string name="informe_plantilla_no_show">Passenger did not show up</string>
+    <string name="informe_texto_label">Your report</string>
+    <string name="informe_texto_placeholder">E.g.: the trip went well, no issues at pickup.</string>
+    <string name="informe_faltan_caracteres">%1$d more characters needed to confirm</string>
+    <string name="informe_confirmar">Confirm check-out</string>
+    <string name="informe_et_servicio">Service</string>
+    <string name="informe_et_reserva">Booking</string>
+    <string name="informe_et_checkin">Check-in</string>
+    <string name="informe_et_checkout">Check-out</string>
+    <string name="informe_et_duracion">Duration</string>
+    <string name="informe_formato_horas">%1$d h %2$d min</string>
+    <string name="informe_formato_minutos">%1$d min</string>
+    <string name="informe_et_distancia">Distance to drop-off point</string>
+    <string name="informe_et_en_rango">within range</string>
+    <string name="informe_et_fuera_rango">out of range</string>
+    <string name="informe_et_sin_dato">No data</string>
+    <string name="informe_et_pasajeros">Passengers</string>
+    <string name="informe_et_incidencias">Incidents</string>
+    <string name="informe_et_vuelo">Flight</string>
+    <string name="informe_et_retrasado">delayed</string>
+    <string name="informe_et_a_tiempo">on time</string>
+    <string name="informe_et_texto">Report</string>
+
+    <!-- Services grouped by booking (Amador task) -->
+    <string name="servicios_reserva_encabezado">Booking #%1$s · %2$d services</string>
+    <string name="detalle_reserva_titulo">Booking services</string>
+    <string name="detalle_reserva_resumen">Booking #%1$s · %2$d services · %3$d passengers</string>
+    <string name="detalle_reserva_este">This service</string>
+    <string name="detalle_reserva_equipo">Driver: %1$s · Guide: %2$s · %3$d pax</string>
+    <string name="detalle_reserva_sin_asignar">Unassigned</string>
+    <string name="detalle_reserva_nota">Services in a booking share passengers: the total is the highest count, not the sum. Tap another service to see its details.</string>
+
+    <!-- Check-in screen: one button per phase, geofence pill and offline queue (Amador task) -->
+    <plurals name="marcaje_sync_cola_hitos">
+        <item quantity="one">Offline queue: %1$d pending check record</item>
+        <item quantity="other">Offline queue: %1$d pending check records</item>
+    </plurals>
+    <string name="marcaje_pildora_en_rango">Within range · %1$s</string>
+    <string name="marcaje_pildora_fuera_rango">Out of range · %1$s (max. %2$d m)</string>
+    <string name="marcaje_pildora_impreciso">Low GPS accuracy · ±%1$d m</string>
+    <string name="marcaje_aviso_fuera_rango">You are outside the allowed radius: the server may reject the check. Move closer to the point.</string>
+    <string name="marcaje_paso_precision">GPS accuracy ±%1$d m</string>
+    <string name="marcaje_comprobante_titulo">Service completed</string>
+    <string name="marcaje_comprobante_horas">Check-in: %1$s · Check-out: %2$s · Duration: %3$s</string>
+
+    <!-- Detail accordions, change banner and compact cards (Amador task) -->
+    <string name="detalle_cabecera">BOOKING #%1$s · ID %2$s · %3$s</string>
+    <string name="detalle_cabecera_sin_reserva">NO BOOKING · ID %1$s · %2$s</string>
+    <string name="detalle_notas">Notes and instructions</string>
+    <string name="acordeon_expandir">Show</string>
+    <string name="acordeon_contraer">Hide</string>
+    <string name="servicios_trayecto">%1$s → %2$s</string>
 </resources>

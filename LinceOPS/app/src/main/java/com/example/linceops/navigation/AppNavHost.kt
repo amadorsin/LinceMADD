@@ -32,6 +32,7 @@ import com.example.linceops.ui.components.DetalleSkeleton
 import com.example.linceops.ui.components.NotificacionFlotante
 import com.example.linceops.ui.screens.*
 import com.example.linceops.utils.isInternetAvailable
+import com.example.linceops.utils.serviciosDeLaReserva
 import com.example.linceops.viewmodel.ServiceViewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -233,6 +234,7 @@ fun AppNavHost(
                     ) {
                         ServiciosScreen(
                             servicios = uiState.servicios,
+                            serviciosModificados = uiState.avisosSinLeer.map { it.servicioId }.toSet(),
                             onVerDetalle = { servicioId ->
                                 servicioEnfocadoId = servicioId
                                 navController.navigate(Destino.Detalle.createRoute(servicioId)) {
@@ -369,7 +371,13 @@ fun AppNavHost(
                                         asunto = asunto,
                                         resumen = resumen
                                     )
-                                }
+                                },
+                                serviciosReserva = serviciosDeLaReserva(servicio, uiState.serviciosTotales),
+                                onAbrirServicio = { otroId ->
+                                    navController.navigate(Destino.Detalle.createRoute(otroId))
+                                },
+                                avisosServicio = uiState.avisosSinLeer.filter { it.servicioId == servicio.id },
+                                onAvisoEntendido = { avisoId -> serviceViewModel.marcarAvisoLeido(avisoId) }
                             )
                         } else {
                             DetalleSkeleton()
@@ -404,9 +412,9 @@ fun AppNavHost(
                                 val hayRed = isInternetAvailable(context)
                                 serviceViewModel.registrarCheckIn(servicioId, lat, lon, hayRed)
                             },
-                            onCheckOut = { lat, lon ->
+                            onCheckOut = { lat, lon, informe ->
                                 val hayRed = isInternetAvailable(context)
-                                serviceViewModel.registrarCheckOut(servicioId, lat, lon, hayRed)
+                                serviceViewModel.registrarCheckOutConInforme(servicioId, lat, lon, informe, hayRed)
                             }
                         )
                     }

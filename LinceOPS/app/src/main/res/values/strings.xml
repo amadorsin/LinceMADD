@@ -507,7 +507,6 @@
     <string name="crear_confirmar_inmediato_desc">Queda listo para marcaje (si no, queda Pendiente)</string>
     <string name="marcaje_sync_enviando">Sincronizando con el servidor…</string>
     <string name="marcaje_sync_error">Error al sincronizar hito offline</string>
-    <string name="marcaje_sync_cola">Cola offline: %1$d hito(s) pendiente(s)</string>
     <string name="marcaje_sync_auto">Se enviarán automáticamente al recuperar conexión.</string>
     <string name="marcaje_reintentar">Reintentar</string>
     <string name="marcaje_rechazado">Marcaje rechazado</string>
@@ -524,4 +523,66 @@
     <string name="marcaje_error_guardar">No se pudo guardar el cambio.</string>
     <string name="marcaje_rechazo_geocerca">Estás fuera de la geocerca permitida. Acércate al punto de encuentro.</string>
     <string name="marcaje_rechazo_horario">Llegada fuera de horario. Debes presentarte al menos 15 minutos antes.</string>
+
+    <!-- Informe de cierre al hacer check-out (tarea Amador) -->
+    <string name="informe_titulo">Informe de cierre</string>
+    <string name="informe_subtitulo">Revisa los datos del servicio y cuenta cómo resultó antes de cerrar.</string>
+    <string name="informe_datos_automaticos">DATOS DEL SERVICIO</string>
+    <string name="informe_plantillas">FRASES RÁPIDAS</string>
+    <string name="informe_plantilla_sin_incidentes">Sin incidentes</string>
+    <string name="informe_plantilla_pickup">Pickup sin novedades</string>
+    <string name="informe_plantilla_llegada">Llegada normal al destino</string>
+    <string name="informe_plantilla_trafico">Retraso por tráfico</string>
+    <string name="informe_plantilla_no_show">Pasajero no se presentó</string>
+    <string name="informe_texto_label">Tu informe</string>
+    <string name="informe_texto_placeholder">Ej.: el viaje transcurrió bien, sin incidentes en el pickup.</string>
+    <string name="informe_faltan_caracteres">Faltan %1$d caracteres para poder confirmar</string>
+    <string name="informe_confirmar">Confirmar check-out</string>
+    <string name="informe_et_servicio">Servicio</string>
+    <string name="informe_et_reserva">Reserva</string>
+    <string name="informe_et_checkin">Check-in</string>
+    <string name="informe_et_checkout">Check-out</string>
+    <string name="informe_et_duracion">Duración</string>
+    <string name="informe_formato_horas">%1$d h %2$d min</string>
+    <string name="informe_formato_minutos">%1$d min</string>
+    <string name="informe_et_distancia">Distancia al punto de término</string>
+    <string name="informe_et_en_rango">en rango</string>
+    <string name="informe_et_fuera_rango">fuera de rango</string>
+    <string name="informe_et_sin_dato">Sin dato</string>
+    <string name="informe_et_pasajeros">Pasajeros</string>
+    <string name="informe_et_incidencias">Incidencias</string>
+    <string name="informe_et_vuelo">Vuelo</string>
+    <string name="informe_et_retrasado">retrasado</string>
+    <string name="informe_et_a_tiempo">a tiempo</string>
+    <string name="informe_et_texto">Informe</string>
+
+    <!-- Servicios agrupados por reserva (tarea Amador) -->
+    <string name="servicios_reserva_encabezado">Reserva #%1$s · %2$d servicios</string>
+    <string name="detalle_reserva_titulo">Servicios de la reserva</string>
+    <string name="detalle_reserva_resumen">Reserva #%1$s · %2$d servicios · %3$d pasajeros</string>
+    <string name="detalle_reserva_este">Este servicio</string>
+    <string name="detalle_reserva_equipo">Conductor: %1$s · Guía: %2$s · %3$d pax</string>
+    <string name="detalle_reserva_sin_asignar">Sin asignar</string>
+    <string name="detalle_reserva_nota">Los servicios de una reserva comparten pasajeros: el total es el mayor, no la suma. Toca otro servicio para ver su detalle.</string>
+
+    <!-- Marcaje: un botón por fase, píldora de geocerca y cola offline (tarea Amador) -->
+    <plurals name="marcaje_sync_cola_hitos">
+        <item quantity="one">Cola offline: %1$d marcaje pendiente</item>
+        <item quantity="other">Cola offline: %1$d marcajes pendientes</item>
+    </plurals>
+    <string name="marcaje_pildora_en_rango">En rango · %1$s</string>
+    <string name="marcaje_pildora_fuera_rango">Fuera de rango · %1$s (máx. %2$d m)</string>
+    <string name="marcaje_pildora_impreciso">GPS impreciso · ±%1$d m</string>
+    <string name="marcaje_aviso_fuera_rango">Estás fuera del radio permitido: el servidor puede rechazar el marcaje. Acércate al punto.</string>
+    <string name="marcaje_paso_precision">Precisión GPS ±%1$d m</string>
+    <string name="marcaje_comprobante_titulo">Servicio finalizado</string>
+    <string name="marcaje_comprobante_horas">Check-in: %1$s · Check-out: %2$s · Duración: %3$s</string>
+
+    <!-- Detalle con acordeones, banner de cambios y tarjetas compactas (tarea Amador) -->
+    <string name="detalle_cabecera">RESERVA #%1$s · ID %2$s · %3$s</string>
+    <string name="detalle_cabecera_sin_reserva">SIN RESERVA · ID %1$s · %2$s</string>
+    <string name="detalle_notas">Notas e instrucciones</string>
+    <string name="acordeon_expandir">Mostrar</string>
+    <string name="acordeon_contraer">Ocultar</string>
+    <string name="servicios_trayecto">%1$s → %2$s</string>
 </resources>

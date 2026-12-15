@@ -11,6 +11,7 @@ import com.example.linceops.fakes.MainDispatcherRule
 import com.example.linceops.model.Conductor
 import com.example.linceops.model.EstadoServicio
 import com.example.linceops.model.InfoVuelo
+import com.example.linceops.model.InformeCierre
 import com.example.linceops.model.Marcaje
 import com.example.linceops.model.ParticipacionServicio
 import com.example.linceops.model.Servicio
@@ -810,6 +811,51 @@ class ServiceViewModelTest {
         assertEquals(1, syncCalls)
         assertEquals("100_20_CHECK_OUT", hitoDao.estado.value.single().claveIdempotencia)
         assertEquals(EstadoServicio.FINALIZADO, dao.snapshot().single().participaciones.single().estado)
+    }
+
+    @Test
+    fun checkOutConInforme_guardaInformeEnBitacoraYFinaliza() = runBlocking {
+        dao.guardarServicio(
+            servicioAsignado(
+                estado = EstadoServicio.EN_CURSO,
+                checkIn = Marcaje(1_000L, -41.47, -72.94)
+            )
+        )
+        viewModel.iniciarSesion("driver@linceops.cl")
+
+        viewModel.registrarCheckOutConInforme("100", -41.47, -72.94, "Viaje sin incidentes.")
+
+        val guardado = dao.snapshot().single()
+        val informe = guardado.bitacoras.single()
+        assertEquals(InformeCierre.CATEGORIA, informe.categoria)
+        assertEquals("Viaje sin incidentes.", informe.descripcion)
+        assertEquals(EstadoServicio.FINALIZADO, guardado.participaciones.single().estado)
+        assertEquals("CHECK_OUT", backend.llamadasMarcaje.last().tipo)
+    }
+
+    @Test
+    fun checkOutConInforme_rechazadoPorServidor_conservaElInforme() = runBlocking {
+        dao.guardarServicio(
+            servicioAsignado(
+                estado = EstadoServicio.EN_CURSO,
+                checkIn = Marcaje(1_000L, -41.47, -72.94)
+            )
+        )
+        backend.respuestaRegistrarMarcaje = { _, _, _, _ ->
+            com.example.linceops.fakes.respuestaError(
+                400,
+                "Estás fuera de la geocerca permitida.",
+                codigoError = "FUERA_DE_GEOCERCA"
+            )
+        }
+        viewModel.iniciarSesion("driver@linceops.cl")
+
+        viewModel.registrarCheckOutConInforme("100", -41.47, -72.94, "Viaje sin incidentes.")
+
+        val guardado = dao.snapshot().single()
+        assertEquals(InformeCierre.CATEGORIA, guardado.bitacoras.single().categoria)
+        assertEquals(EstadoServicio.EN_CURSO, guardado.participaciones.single().estado)
+        assertEquals(R.string.marcaje_rechazo_geocerca, viewModel.uiState.value.errorRes)
     }
 
     @Test
