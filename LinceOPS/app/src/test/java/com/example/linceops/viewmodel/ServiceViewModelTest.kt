@@ -409,7 +409,9 @@ class ServiceViewModelTest {
 
         esperar {
             viewModel.uiState.value.mensajeRes == R.string.app_modo_offline &&
-                viewModel.uiState.value.error == null
+                viewModel.uiState.value.error == null &&
+                // Sin número: el contador en vivo es el recuadro de Marcaje
+                viewModel.uiState.value.mensajeArg == null
         }
     }
 

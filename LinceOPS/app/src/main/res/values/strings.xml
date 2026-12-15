@@ -517,7 +517,7 @@
     <string name="dashboard_oficinas_subtitulo">%1$d servicios en total</string>
     <string name="dashboard_oficina_detalle">%1$d · %2$d%%</string>
     <string name="dashboard_avisos_cd">Avisos de cambios sin leer: %1$d</string>
-    <string name="app_modo_offline">Sin conexión: trabajando con los datos guardados. Marcajes en cola: %1$d</string>
+    <string name="app_modo_offline">Sin conexión: trabajando con los datos guardados.</string>
     <string name="marcaje_estado_cola">Estado actualizado. Guardado sin conexión: se enviará al recuperar internet.</string>
     <string name="marcaje_estado_sincronizado">Estado actualizado y sincronizado con el servidor.</string>
     <string name="marcaje_error_guardar">No se pudo guardar el cambio.</string>

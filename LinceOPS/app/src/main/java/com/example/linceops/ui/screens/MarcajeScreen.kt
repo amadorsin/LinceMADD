@@ -71,12 +71,16 @@ import java.util.Locale
 import kotlin.math.abs
 import com.example.linceops.utils.isInternetAvailable
 import com.example.linceops.utils.ReglaGeocerca
+import com.example.linceops.utils.estadoParaMarcaje
+import com.example.linceops.utils.participacionesParaMarcaje
 import androidx.compose.ui.res.pluralStringResource
 
 @Composable
 fun MarcajeScreen(
     servicioId: String,
     servicio: Servicio? = null,
+    /** Usuario conectado. Null (o administrador) = se usa el estado general del servicio. */
+    usuarioId: String? = null,
     geocercas: List<GeocercaDto> = emptyList(),
     hitosPendientesSync: Int = 0,
     sincronizandoOffline: Boolean = false,
@@ -94,6 +98,10 @@ fun MarcajeScreen(
         MarcajeSkeleton(modifier = modifier)
         return
     }
+    // Con conductor y guía, el estado general sigue "En curso" hasta que ambos marcan.
+    // Esta pantalla muestra la fase y los marcajes del usuario conectado (igual que Detalle).
+    val estadoMarcaje = estadoParaMarcaje(servicio, usuarioId)
+    val participacionesMostradas = participacionesParaMarcaje(servicio, usuarioId)
     val context = LocalContext.current
     val fusedLocationClient = remember { LocationServices.getFusedLocationProviderClient(context) }
     var mensajeEstado by remember { mutableStateOf(context.getString(R.string.marcaje_esperando)) }
@@ -101,8 +109,8 @@ fun MarcajeScreen(
     var precisionGpsMetros by remember { mutableStateOf<Float?>(null) }
     var distanciaMetros by remember { mutableStateOf<Double?>(null) }
     var puntoUsuarioActual by remember { mutableStateOf<PuntoMapa?>(null) }
-    var esVistaCheckOut by remember(servicio.id, servicio.estado) {
-        mutableStateOf(servicio.estado == EstadoServicio.EN_CURSO)
+    var esVistaCheckOut by remember(servicio.id, estadoMarcaje) {
+        mutableStateOf(estadoMarcaje == EstadoServicio.EN_CURSO)
     }
     // Check-out en espera del informe: la ubicación ya se obtuvo, falta que el usuario redacte
     var checkOutPendiente by remember(servicio.id) { mutableStateOf<DatosCheckOutPendiente?>(null) }
@@ -322,12 +330,12 @@ fun MarcajeScreen(
             )
         }
     }
-    val checkInMarcaje = servicio.participaciones.firstNotNullOfOrNull { it.checkIn }
-    val checkOutMarcaje = servicio.participaciones.firstNotNullOfOrNull { it.checkOut }
-    val checkInRegistrado = servicio.participaciones.any { it.checkIn != null }
-    val checkOutRegistrado = servicio.participaciones.any { it.checkOut != null }
-    val estadoEnRuta = servicio.estado == com.example.linceops.model.EstadoServicio.EN_CURSO ||
-            servicio.estado == com.example.linceops.model.EstadoServicio.FINALIZADO
+    val checkInMarcaje = participacionesMostradas.firstNotNullOfOrNull { it.checkIn }
+    val checkOutMarcaje = participacionesMostradas.firstNotNullOfOrNull { it.checkOut }
+    val checkInRegistrado = participacionesMostradas.any { it.checkIn != null }
+    val checkOutRegistrado = participacionesMostradas.any { it.checkOut != null }
+    val estadoEnRuta = estadoMarcaje == EstadoServicio.EN_CURSO ||
+            estadoMarcaje == EstadoServicio.FINALIZADO
     val distanciaTexto = distanciaMetros?.let { metros ->
         if (metros >= 1000.0) {
             stringResource(
@@ -382,7 +390,7 @@ fun MarcajeScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(LinceSpacing.small))
-                EstadoBadge(estado = servicio.estado)
+                EstadoBadge(estado = estadoMarcaje)
             }
         }
 
@@ -552,7 +560,7 @@ fun MarcajeScreen(
                         }
                     }
                     LinceDivider()
-                    NotaOperativaMarcaje(texto = stringResource(textoFaseMarcaje(servicio.estado)))
+                    NotaOperativaMarcaje(texto = stringResource(textoFaseMarcaje(estadoMarcaje)))
                 }
             }
 
@@ -699,18 +707,18 @@ fun MarcajeScreen(
                             titulo = stringResource(R.string.marcaje_mapa_punto_recogida),
                             detalle = detallePaso(servicio.pickup, checkInMarcaje?.fechaHoraMillis),
                             completado = checkInRegistrado ||
-                                    servicio.estado == EstadoServicio.EN_CURSO ||
-                                    servicio.estado == EstadoServicio.FINALIZADO,
-                            actual = !checkInRegistrado && servicio.estado == EstadoServicio.CONFIRMADO
+                                    estadoMarcaje == EstadoServicio.EN_CURSO ||
+                                    estadoMarcaje == EstadoServicio.FINALIZADO,
+                            actual = !checkInRegistrado && estadoMarcaje == EstadoServicio.CONFIRMADO
                         ),
                         PasoMarcaje(
                             titulo = stringResource(R.string.dashboard_servicio_en_curso),
                             detalle = precisionGpsMetros?.let {
                                 stringResource(R.string.marcaje_paso_precision, it.toInt())
                             },
-                            completado = servicio.estado == EstadoServicio.FINALIZADO ||
+                            completado = estadoMarcaje == EstadoServicio.FINALIZADO ||
                                     (estadoEnRuta && checkOutRegistrado),
-                            actual = servicio.estado == com.example.linceops.model.EstadoServicio.EN_CURSO
+                            actual = estadoMarcaje == EstadoServicio.EN_CURSO
                         ),
                         PasoMarcaje(
                             titulo = stringResource(R.string.marcaje_mapa_punto_termino),
@@ -718,10 +726,10 @@ fun MarcajeScreen(
                                 servicio.dropoff.ifBlank { servicio.origenDestino },
                                 checkOutMarcaje?.fechaHoraMillis
                             ),
-                            completado = checkOutRegistrado || servicio.estado == com.example.linceops.model.EstadoServicio.FINALIZADO,
+                            completado = checkOutRegistrado || estadoMarcaje == EstadoServicio.FINALIZADO,
                             actual = esVistaCheckOut &&
                                     !checkOutRegistrado &&
-                                    servicio.estado != EstadoServicio.FINALIZADO
+                                    estadoMarcaje != EstadoServicio.FINALIZADO
                         )
                     )
                 )
@@ -736,7 +744,7 @@ fun MarcajeScreen(
         ) {
             val fueraDeRango = resultadoGeocerca is ReglaGeocerca.Resultado.FueraDeRango
             AccionPrincipalMarcaje(
-                estado = servicio.estado,
+                estado = estadoMarcaje,
                 checkIn = checkInMarcaje,
                 checkOut = checkOutMarcaje,
                 fueraDeRango = fueraDeRango,
@@ -773,7 +781,7 @@ fun MarcajeScreen(
                 servicioId = servicio.id,
                 titulo = servicio.titulo,
                 reservaId = servicio.reservaId.takeIf { it.isNotBlank() && it != servicio.id },
-                checkInMillis = servicio.participaciones
+                checkInMillis = participacionesMostradas
                     .mapNotNull { it.checkIn?.fechaHoraMillis }
                     .maxOrNull(),
                 checkOutMillis = pendiente.instanteMillis,

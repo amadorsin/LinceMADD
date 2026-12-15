@@ -400,6 +400,9 @@ fun AppNavHost(
                         MarcajeScreen(
                             servicioId = servicioId,
                             servicio = servicio,
+                            usuarioId = uiState.usuarioLogueado
+                                ?.takeIf { it.rol != RolUsuario.ADMINISTRADOR }
+                                ?.id,
                             geocercas = uiState.geocercas,
                             hitosPendientesSync = uiState.hitosPendientesSync,
                             sincronizandoOffline = uiState.sincronizandoOffline,

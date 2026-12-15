@@ -120,7 +120,16 @@ class ServiceViewModel(
     fun cerrarSesion() {
         BackendRetrofitClient.jwtToken = null
         onGuardarToken(null)
-        _uiState.value = ServiceUiState()
+        // Los avisos de cambio y la cola offline vienen de flujos de Room que solo
+        // emiten cuando la tabla cambia. Si se reinician aquí, quedan vacíos hasta el
+        // próximo cambio, aunque sigan en la base de datos. Por eso se conservan.
+        val actual = _uiState.value
+        _uiState.value = ServiceUiState(
+            avisosSinLeer = actual.avisosSinLeer,
+            hitosPendientesSync = actual.hitosPendientesSync,
+            sincronizandoOffline = actual.sincronizandoOffline,
+            errorSyncOffline = actual.errorSyncOffline
+        )
     }
 
     fun cargarServicios() {
@@ -159,11 +168,9 @@ class ServiceViewModel(
                 mensaje = null,
                 mensajeRes = _uiState.value.mensajeRes
                     ?: if (esOffline) R.string.app_modo_offline else null,
-                mensajeArg = if (_uiState.value.mensajeRes == null && esOffline) {
-                    _uiState.value.hitosPendientesSync
-                } else {
-                    _uiState.value.mensajeArg
-                }
+                // El aviso de sin conexión ya no lleva el número de la cola: sería una foto
+                // que no se actualiza. El contador en vivo es el recuadro de Marcaje.
+                mensajeArg = if (_uiState.value.mensajeRes == null) null else _uiState.value.mensajeArg
             )
         }
     }
